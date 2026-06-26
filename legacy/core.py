@@ -418,8 +418,22 @@ class Translator:
         # Từ điển Names riêng (tên nhân vật, địa danh)
         self._names: dict[str, str] = {}
 
+        # VietPhrase nguyên bản không gộp Names
+        self._vp_only: dict[str, str] = {}
+
+        # Luật Nhân nguyên bản
+        self._luat_nhan_raw: dict[str, str] = {}
+
         # Luật Nhân
         self._luat_nhan_engine: Optional[LuatNhanEngine] = None
+
+        # Đường dẫn lưu từ điển để ghi đè / cập nhật
+        self.han_viet_path: Optional[Path] = None
+        self.vietphrase_path: Optional[Path] = None
+        self.names_path: Optional[Path] = None
+        self.names_phu_path: Optional[Path] = None
+        self.luat_nhan_path: Optional[Path] = None
+        self.encoding: str = "utf-8"
 
         # Cache: tập hợp key sắp xếp theo độ dài để tìm nhanh
         self._is_loaded = False
@@ -446,17 +460,38 @@ class Translator:
             luat_nhan_path: File Luật Nhân (LuatNhan.txt), không bắt buộc
             encoding: mã hóa file (mặc định UTF-8)
         """
+        self.han_viet_path = Path(han_viet_path)
+        self.vietphrase_path = Path(vietphrase_path)
+        self.names_path = Path(names_path) if names_path else None
+        self.names_phu_path = Path(names_phu_path) if names_phu_path else None
+        self.luat_nhan_path = Path(luat_nhan_path) if luat_nhan_path else None
+        self.encoding = encoding
+
         self._han_viet = load_key_value_dict(han_viet_path, encoding=encoding, sort_by_length_desc=False)
 
         vp_only = load_key_value_dict(vietphrase_path, encoding=encoding)
+        self._vp_only = vp_only
         names_main = load_key_value_dict(names_path, encoding=encoding) if names_path else {}
         names_sec = load_key_value_dict(names_phu_path, encoding=encoding) if names_phu_path else {}
 
         # Gộp: Names ưu tiên hơn VietPhrase (giống loadVietPhraseDictionary trong bản gốc)
         self._names = {**names_sec, **names_main}  # names_main ưu tiên hơn names_phu
-        combined = {**vp_only, **self._names}      # names ưu tiên hơn vietphrase
+        
+        self._rebuild_vietphrase_cache()
 
-        # Sắp xếp theo độ dài giảm dần để greedy match hoạt động đúng
+        # Luật Nhân
+        if luat_nhan_path:
+            self._luat_nhan_raw = load_luat_nhan_dict(luat_nhan_path, encoding=encoding)
+            self._luat_nhan_engine = LuatNhanEngine(self._luat_nhan_raw)
+        else:
+            self._luat_nhan_raw = {}
+            self._luat_nhan_engine = None
+
+        self._is_loaded = True
+
+    def _rebuild_vietphrase_cache(self) -> None:
+        """Gộp VietPhrase nguyên bản với Names và sắp xếp theo độ dài giảm dần."""
+        combined = {**self._vp_only, **self._names}
         self._vietphrase = dict(
             sorted(combined.items(), key=lambda kv: (-len(kv[0]), kv[0]))
         )
@@ -464,14 +499,78 @@ class Translator:
             k: first_meaning(v) for k, v in self._vietphrase.items()
         }
 
-        # Luật Nhân
-        if luat_nhan_path:
-            luat_nhan_raw = load_luat_nhan_dict(luat_nhan_path, encoding=encoding)
-            self._luat_nhan_engine = LuatNhanEngine(luat_nhan_raw)
-        else:
-            self._luat_nhan_engine = None
+    def _save_dictionary(self, path: Optional[Path], d: dict[str, str]) -> None:
+        """Ghi đè nội dung từ điển ra file một cách an toàn."""
+        if not path:
+            return
+        temp_path = path.with_suffix(".tmp")
+        try:
+            with open(temp_path, "w", encoding=self.encoding, errors="replace") as f:
+                for k, v in d.items():
+                    f.write(f"{k}={v}\n")
+            temp_path.replace(path)
+        except Exception as e:
+            print(f"Lỗi khi ghi từ điển ra {path}: {e}")
 
-        self._is_loaded = True
+    # ── Dictionary Modification API ───────────
+
+    def add_or_update_vietphrase(self, key: str, value: str) -> None:
+        """Thêm hoặc cập nhật một cụm từ trong VietPhrase."""
+        self._vp_only[key] = value
+        self._rebuild_vietphrase_cache()
+        self._save_dictionary(self.vietphrase_path, self._vp_only)
+
+    def delete_vietphrase(self, key: str) -> bool:
+        """Xóa một cụm từ khỏi VietPhrase."""
+        if key in self._vp_only:
+            del self._vp_only[key]
+            self._rebuild_vietphrase_cache()
+            self._save_dictionary(self.vietphrase_path, self._vp_only)
+            return True
+        return False
+
+    def add_or_update_name(self, key: str, value: str) -> None:
+        """Thêm hoặc cập nhật một tên riêng trong Names."""
+        self._names[key] = value
+        self._rebuild_vietphrase_cache()
+        self._save_dictionary(self.names_path, self._names)
+
+    def delete_name(self, key: str) -> bool:
+        """Xóa một tên riêng khỏi Names."""
+        if key in self._names:
+            del self._names[key]
+            self._rebuild_vietphrase_cache()
+            self._save_dictionary(self.names_path, self._names)
+            return True
+        return False
+
+    def add_or_update_han_viet(self, key: str, value: str) -> None:
+        """Thêm hoặc cập nhật một phiên âm chữ Hán (Hán Việt)."""
+        self._han_viet[key] = value
+        self._save_dictionary(self.han_viet_path, self._han_viet)
+
+    def delete_han_viet(self, key: str) -> bool:
+        """Xóa một chữ Hán khỏi phiên âm Hán Việt."""
+        if key in self._han_viet:
+            del self._han_viet[key]
+            self._save_dictionary(self.han_viet_path, self._han_viet)
+            return True
+        return False
+
+    def add_or_update_luat_nhan(self, key: str, value: str) -> None:
+        """Thêm hoặc cập nhật một Luật Nhân."""
+        self._luat_nhan_raw[key] = value
+        self._luat_nhan_engine = LuatNhanEngine(self._luat_nhan_raw)
+        self._save_dictionary(self.luat_nhan_path, self._luat_nhan_raw)
+
+    def delete_luat_nhan(self, key: str) -> bool:
+        """Xóa một Luật Nhân."""
+        if key in self._luat_nhan_raw:
+            del self._luat_nhan_raw[key]
+            self._luat_nhan_engine = LuatNhanEngine(self._luat_nhan_raw)
+            self._save_dictionary(self.luat_nhan_path, self._luat_nhan_raw)
+            return True
+        return False
 
     def load_from_dict(
         self,
@@ -636,105 +735,148 @@ class Translator:
     ) -> tuple[str, list[CharRange], list[CharRange], list[str]]:
         """
         Dịch một block gồm toàn chữ Hán.
-        Thuật toán Greedy Longest Match với kiểm tra "Longest Phrase in Sentence".
+        Ưu tiên dịch toàn bộ Names trước, sau đó dịch các khoảng trống (gaps) còn lại bằng VietPhrase.
         """
         if mode == TranslationMode.HAN_VIET:
             return self._translate_han_viet_block(block)
 
-        dictionary = (
-            self._vietphrase if mode == TranslationMode.VIETPHRASE
-            else self._vietphrase_one
-        )
+        # 1. Tìm tất cả các khớp Name trong block (Greedy Longest Match trên Names)
+        name_matches: list[tuple[int, int, str]] = [] # list of (start, length, translation)
+        i = 0
+        n = len(block)
+        while i < n:
+            matched = False
+            # Quét cụm từ dài nhất trước
+            for j in range(min(MAX_PHRASE_LENGTH, n - i), 1, -1): # Tên riêng thường dài từ 2 chữ trở lên
+                phrase = block[i:i + j]
+                if phrase in self._names:
+                    name_matches.append((i, j, self._names[phrase]))
+                    i += j
+                    matched = True
+                    break
+            if not matched:
+                i += 1
 
+        # 2. Phân chia block thành các đoạn: Tên riêng (name) hoặc Khoảng trống (gap)
+        segments: list[tuple[str, int, int, Optional[str]]] = [] # list of (type, start, length, translation)
+        last_idx = 0
+        for start, length, trans in name_matches:
+            if start > last_idx:
+                segments.append(('gap', last_idx, start - last_idx, None))
+            segments.append(('name', start, length, trans))
+            last_idx = start + length
+        if last_idx < n:
+            segments.append(('gap', last_idx, n - last_idx, None))
+
+        # 3. Dịch từng phân đoạn và ghép lại
         parts: list[str] = []
         src_ranges: list[CharRange] = []
         out_ranges: list[CharRange] = []
         untranslated: list[str] = []
 
         last_word = ""
-        i = 0
-        n = len(block)
         out_pos = 0
 
-        while i < n:
-            matched = False
+        # Lấy từ điển VietPhrase thuần (không gộp Names) để dịch gaps
+        vp_dict = (
+            self._vp_only if mode == TranslationMode.VIETPHRASE
+            else {k: first_meaning(v) for k, v in self._vp_only.items()}
+        )
 
-            # ── Greedy: thử từ cụm dài nhất đến ngắn nhất ──
-            for j in range(min(MAX_PHRASE_LENGTH, n - i), 0, -1):
-                phrase = block[i:i + j]
-
-                if phrase in dictionary:
-                    # Kiểm tra xem từ này có thực sự là cụm dài nhất trong câu không
-                    if algorithm == Algorithm.SMART and not self._is_longest_phrase_in_sentence(
-                        block, i, j, dictionary
-                    ):
-                        continue  # Có cụm dài hơn ở vị trí chồng lấp → bỏ qua
-
-                    # Kiểm tra ưu tiên tên riêng
-                    if prioritize_names and self._contains_name_substring(block, i, j):
-                        continue
-
-                    translation = dictionary[phrase]
-                    src_ranges.append(CharRange(i, j))
-
-                    formatted, last_word = self._format_word(
-                        translation, last_word, wrap, mode
-                    )
-                    out_ranges.append(CharRange(out_pos, len(formatted)))
-                    parts.append(formatted)
-                    out_pos += len(formatted)
-
-                    # Thêm khoảng trắng nếu ký tự tiếp theo cũng là chữ Hán
-                    if i + j < n and self.is_chinese(block[i + j]):
-                        parts.append(" ")
-                        last_word += " "
-                        out_pos += 1
-
-                    i += j
-                    matched = True
-                    break
-
-                # Thử Luật Nhân nếu cụm >= 3 ký tự và toàn chữ Hán
-                if j >= 3 and self._luat_nhan_engine and self.is_all_chinese(phrase):
-                    luat_result = self._luat_nhan_engine.match(phrase, dictionary)
-                    if luat_result:
-                        src_ranges.append(CharRange(i, j))
-                        formatted, last_word = self._format_word(
-                            luat_result, last_word, wrap, mode
-                        )
-                        out_ranges.append(CharRange(out_pos, len(formatted)))
-                        parts.append(formatted)
-                        out_pos += len(formatted)
-                        if i + j < n and self.is_chinese(block[i + j]):
-                            parts.append(" ")
-                            last_word += " "
-                            out_pos += 1
-                        i += j
-                        matched = True
-                        break
-
-            if not matched:
-                # Fallback: phiên âm Hán Việt từng chữ
-                ch = block[i]
-                src_ranges.append(CharRange(i, 1))
-                if self.is_chinese(ch):
-                    hv = self.han_viet_char(ch)
-                    wrap_open = "[" if wrap == WrapMode.BRACKET else ""
-                    wrap_close = "]" if wrap == WrapMode.BRACKET else ""
-                    word = wrap_open + hv + wrap_close
-                    formatted, last_word = self._format_word(word, last_word, wrap=WrapMode.NONE, mode=mode)
-                    if i + 1 < n and self.is_chinese(block[i + 1]):
-                        formatted += " "
-                        last_word += " "
-                    untranslated.append(ch)
-                else:
-                    formatted = ch
-                    last_word += ch
-
+        for seg_type, start, length, trans in segments:
+            if seg_type == 'name':
+                # Phân đoạn Tên riêng
+                # Nếu là đơn nghĩa, lấy nghĩa đầu
+                t_word = first_meaning(trans) if mode == TranslationMode.VIETPHRASE_ONE else trans
+                src_ranges.append(CharRange(start, length))
+                
+                formatted, last_word = self._format_word(t_word, last_word, wrap, mode)
                 out_ranges.append(CharRange(out_pos, len(formatted)))
                 parts.append(formatted)
                 out_pos += len(formatted)
-                i += 1
+                
+                # Thêm khoảng trắng nếu ký tự tiếp theo trong block cũng là chữ Hán
+                if start + length < n and self.is_chinese(block[start + length]):
+                    parts.append(" ")
+                    last_word += " "
+                    out_pos += 1
+            else:
+                # Phân đoạn Gap - Dịch bằng VietPhrase
+                block_gap = block[start : start + length]
+                i_gap = 0
+                n_gap = len(block_gap)
+                
+                while i_gap < n_gap:
+                    matched_gap = False
+                    for j in range(min(MAX_PHRASE_LENGTH, n_gap - i_gap), 0, -1):
+                        phrase = block_gap[i_gap : i_gap + j]
+                        
+                        if phrase in vp_dict:
+                            # SMART check
+                            if algorithm == Algorithm.SMART and not self._is_longest_phrase_in_sentence(
+                                block_gap, i_gap, j, vp_dict
+                            ):
+                                continue
+                                
+                            translation = vp_dict[phrase]
+                            src_ranges.append(CharRange(start + i_gap, j))
+                            
+                            formatted, last_word = self._format_word(translation, last_word, wrap, mode)
+                            out_ranges.append(CharRange(out_pos, len(formatted)))
+                            parts.append(formatted)
+                            out_pos += len(formatted)
+                            
+                            if start + i_gap + j < n and self.is_chinese(block[start + i_gap + j]):
+                                parts.append(" ")
+                                last_word += " "
+                                out_pos += 1
+                                
+                            i_gap += j
+                            matched_gap = True
+                            break
+                            
+                        # Luật Nhân
+                        if j >= 3 and self._luat_nhan_engine and self.is_all_chinese(phrase):
+                            luat_result = self._luat_nhan_engine.match(phrase, vp_dict)
+                            if luat_result:
+                                src_ranges.append(CharRange(start + i_gap, j))
+                                formatted, last_word = self._format_word(luat_result, last_word, wrap, mode)
+                                out_ranges.append(CharRange(out_pos, len(formatted)))
+                                parts.append(formatted)
+                                out_pos += len(formatted)
+                                
+                                if start + i_gap + j < n and self.is_chinese(block[start + i_gap + j]):
+                                    parts.append(" ")
+                                    last_word += " "
+                                    out_pos += 1
+                                    
+                                i_gap += j
+                                matched_gap = True
+                                break
+                                
+                    if not matched_gap:
+                        # Fallback Hán Việt
+                        ch = block_gap[i_gap]
+                        src_ranges.append(CharRange(start + i_gap, 1))
+                        
+                        if self.is_chinese(ch):
+                            hv = self.han_viet_char(ch)
+                            wrap_open = "[" if wrap == WrapMode.BRACKET else ""
+                            wrap_close = "]" if wrap == WrapMode.BRACKET else ""
+                            word = wrap_open + hv + wrap_close
+                            formatted, last_word = self._format_word(word, last_word, wrap=WrapMode.NONE, mode=mode)
+                            if start + i_gap + 1 < n and self.is_chinese(block[start + i_gap + 1]):
+                                formatted += " "
+                                last_word += " "
+                            untranslated.append(ch)
+                        else:
+                            formatted = ch
+                            last_word += ch
+                            
+                        out_ranges.append(CharRange(out_pos, len(formatted)))
+                        parts.append(formatted)
+                        out_pos += len(formatted)
+                        i_gap += 1
 
         return "".join(parts), src_ranges, out_ranges, untranslated
 
