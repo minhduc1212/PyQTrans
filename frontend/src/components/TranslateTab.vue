@@ -45,6 +45,66 @@ const showNotification = (msg, type = 'success') => {
   }, 3000);
 };
 
+// Clipboard copying state & functions
+const copiedState = reactive({
+  chinese: false,
+  vietphrase: false,
+  hanViet: false
+});
+
+const copyToClipboard = async (text, successMsg) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    showNotification(successMsg, 'success');
+  } catch (err) {
+    console.error('Failed to copy text: ', err);
+    try {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      showNotification(successMsg, 'success');
+    } catch (fallbackErr) {
+      showNotification('Không thể sao chép văn bản!', 'danger');
+    }
+  }
+};
+
+const copyVietphrase = () => {
+  if (!result.value || !result.value.tokens) return;
+  const text = result.value.tokens.map(t => t.vietphrase).join('');
+  copyToClipboard(text, 'Đã sao chép VietPhrase!');
+  copiedState.vietphrase = true;
+  setTimeout(() => {
+    copiedState.vietphrase = false;
+  }, 2000);
+};
+
+const copyHanViet = () => {
+  if (!result.value || !result.value.tokens) return;
+  const text = result.value.tokens.map(t => t.han_viet).join('');
+  copyToClipboard(text, 'Đã sao chép Hán Việt!');
+  copiedState.hanViet = true;
+  setTimeout(() => {
+    copiedState.hanViet = false;
+  }, 2000);
+};
+
+const copyChinese = () => {
+  if (!result.value || !result.value.tokens) return;
+  const text = result.value.tokens.map(t => t.chinese).join('');
+  copyToClipboard(text, 'Đã sao chép chữ Hán gốc!');
+  copiedState.chinese = true;
+  setTimeout(() => {
+    copiedState.chinese = false;
+  }, 2000);
+};
+
+
 // Translate function
 const translateText = async () => {
   if (!chineseText.value.trim()) return;
@@ -225,7 +285,18 @@ onUnmounted(() => {
     <div v-if="result" class="grid-3 flex-1 min-h-[300px]">
       <!-- 1. Chinese Segment View -->
       <div class="glass-panel p-4 flex flex-col">
-        <h4 class="panel-subtitle mb-4 text-muted">Segment Trung Quốc</h4>
+        <div class="panel-header-row">
+          <h4 class="panel-subtitle text-muted">Segment Trung Quốc</h4>
+          <button @click="copyChinese" class="btn-copy" :class="{ 'copied': copiedState.chinese }" title="Sao chép chữ Hán gốc">
+            <svg v-if="!copiedState.chinese" xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{{ copiedState.chinese ? 'Đã sao chép' : 'Sao chép' }}</span>
+          </button>
+        </div>
         <div class="scroll-pane segment-pane">
           <span v-for="token in result.tokens" :key="'zh-' + token.id" :class="['word-token', token.is_chinese ? 'chinese-word' : 'non-chinese', { 'highlighted': hoveredTokenId === token.id }, { 'sync-highlight': selectedToken?.id === token.id }]" @mouseenter="hoveredTokenId = token.id" @mouseleave="hoveredTokenId = null" @click="selectToken(token)">{{ token.chinese }}</span>
         </div>
@@ -233,7 +304,18 @@ onUnmounted(() => {
 
       <!-- 2. VietPhrase Segment View -->
       <div class="glass-panel p-4 flex flex-col">
-        <h4 class="panel-subtitle mb-4 text-muted">VietPhrase</h4>
+        <div class="panel-header-row">
+          <h4 class="panel-subtitle text-muted">VietPhrase</h4>
+          <button @click="copyVietphrase" class="btn-copy" :class="{ 'copied': copiedState.vietphrase }" title="Sao chép VietPhrase">
+            <svg v-if="!copiedState.vietphrase" xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{{ copiedState.vietphrase ? 'Đã sao chép' : 'Sao chép' }}</span>
+          </button>
+        </div>
         <div class="scroll-pane segment-pane">
           <span v-for="token in result.tokens" :key="'vp-' + token.id" :class="['word-token', token.is_chinese ? 'vp-word' : 'non-chinese', { 'highlighted': hoveredTokenId === token.id }, { 'sync-highlight': selectedToken?.id === token.id }]" @mouseenter="hoveredTokenId = token.id" @mouseleave="hoveredTokenId = null" @click="selectToken(token)">{{ token.vietphrase }}</span>
         </div>
@@ -241,7 +323,18 @@ onUnmounted(() => {
 
       <!-- 3. HanViet Segment View -->
       <div class="glass-panel p-4 flex flex-col">
-        <h4 class="panel-subtitle mb-4 text-muted">Hán Việt</h4>
+        <div class="panel-header-row">
+          <h4 class="panel-subtitle text-muted">Hán Việt</h4>
+          <button @click="copyHanViet" class="btn-copy" :class="{ 'copied': copiedState.hanViet }" title="Sao chép Hán Việt">
+            <svg v-if="!copiedState.hanViet" xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>{{ copiedState.hanViet ? 'Đã sao chép' : 'Sao chép' }}</span>
+          </button>
+        </div>
         <div class="scroll-pane segment-pane">
           <span v-for="token in result.tokens" :key="'hv-' + token.id" :class="['word-token', token.is_chinese ? 'hv-word' : 'non-chinese', { 'highlighted': hoveredTokenId === token.id }, { 'sync-highlight': selectedToken?.id === token.id }]" @mouseenter="hoveredTokenId = token.id" @mouseleave="hoveredTokenId = null" @click="selectToken(token)">{{ token.han_viet }}</span>
         </div>
@@ -340,9 +433,57 @@ onUnmounted(() => {
 .panel-subtitle {
   font-size: 0.95rem;
   font-weight: 500;
-  border-bottom: 1px solid var(--border-color);
-  padding-bottom: 6px;
 }
+
+.panel-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: var(--primary);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-copy:hover {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+  box-shadow: 0 0 10px var(--primary-glow);
+}
+
+.btn-copy.copied {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--secondary);
+}
+
+.btn-copy.copied:hover {
+  background: var(--secondary);
+  color: white;
+  border-color: var(--secondary);
+  box-shadow: 0 0 10px var(--secondary-glow);
+}
+
+.icon-copy {
+  width: 14px;
+  height: 14px;
+}
+
 
 .source-textarea {
   min-height: 140px;
