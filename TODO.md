@@ -1,3 +1,4 @@
-remake structure
-copy vp
-show full vp, name, phienam, original when choose word
+- [x] remake structure
+- [x] copy vp
+- [ ] show full vp, name, phienam, original when choose word
+- [ ] add dictionary
