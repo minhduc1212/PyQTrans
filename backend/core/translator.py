@@ -57,6 +57,10 @@ class Translator:
         # Luật Nhân engine
         self._luat_nhan_engine: Optional[LuatNhanEngine] = None
 
+        # Từ điển bổ sung CC-CEDICT và Thiều Chửu
+        self._cedict: dict[str, list[dict]] = {}
+        self._thieuchuu: dict[str, dict] = {}
+
         # Đường dẫn lưu từ điển để ghi đè / cập nhật
         self.han_viet_path: Optional[Path] = None
         self.vietphrase_path: Optional[Path] = None
@@ -76,6 +80,8 @@ class Translator:
         names_path: Optional[str | Path] = None,
         names_phu_path: Optional[str | Path] = None,
         luat_nhan_path: Optional[str | Path] = None,
+        cedict_path: Optional[str | Path] = None,
+        thieuchuu_path: Optional[str | Path] = None,
         encoding: str = "utf-8",
     ) -> None:
         self.han_viet_path = Path(han_viet_path)
@@ -104,6 +110,12 @@ class Translator:
             self._luat_nhan_raw = {}
             self._luat_nhan_engine = None
 
+        # Load CC-CEDICT & Thiều Chửu
+        if cedict_path:
+            self._load_cedict(cedict_path)
+        if thieuchuu_path:
+            self._load_thieuchuu(thieuchuu_path)
+
         self._is_loaded = True
 
     def _rebuild_vietphrase_cache(self) -> None:
@@ -114,6 +126,76 @@ class Translator:
         self._vietphrase_one = {
             k: first_meaning(v) for k, v in self._vietphrase.items()
         }
+
+    def _load_cedict(self, path: str | Path) -> None:
+        path = Path(path)
+        if not path.exists():
+            return
+        pattern = re.compile(r'^(\S+)\s+(\S+)\s+\[([^\]]+)\]\s+/(.+)/$')
+        cedict = {}
+        try:
+            with path.open(encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    match = pattern.match(line)
+                    if match:
+                        trad, simp, pinyin, english = match.groups()
+                        meanings = [m.strip() for m in english.split('/') if m.strip()]
+                        entry = {
+                            "traditional": trad,
+                            "simplified": simp,
+                            "pinyin": pinyin,
+                            "meanings": meanings
+                        }
+                        if simp not in cedict:
+                            cedict[simp] = []
+                        cedict[simp].append(entry)
+                        if trad != simp:
+                            if trad not in cedict:
+                                cedict[trad] = []
+                            cedict[trad].append(entry)
+            self._cedict = cedict
+        except Exception as e:
+            print(f"Error loading CC-CEDICT: {e}")
+
+    def _load_thieuchuu(self, path: str | Path) -> None:
+        path = Path(path)
+        if not path.exists():
+            return
+        thieuchuu = {}
+        try:
+            with path.open(encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    parts = line.split("=", 1)
+                    if len(parts) == 2:
+                        char, content = parts[0], parts[1]
+                        sub_parts = content.split(r"\n\t", 1)
+                        header = sub_parts[0]
+                        meanings_raw = sub_parts[1] if len(sub_parts) > 1 else ""
+                        
+                        pinyin = ""
+                        pronunciation = header
+                        pinyin_match = re.search(r'\[([^\]]+)\]', header)
+                        if pinyin_match:
+                            pinyin = pinyin_match.group(1)
+                            pronunciation = header[:pinyin_match.start()].strip()
+                            
+                        meanings = meanings_raw.replace(r"\n\t", "\n").replace(r"\n", "\n")
+                        
+                        thieuchuu[char] = {
+                            "char": char,
+                            "pronunciation": pronunciation,
+                            "pinyin": pinyin,
+                            "explanation": meanings
+                        }
+            self._thieuchuu = thieuchuu
+        except Exception as e:
+            print(f"Error loading ThieuChuu: {e}")
 
     def _save_dictionary(self, path: Optional[Path], d: dict[str, str]) -> None:
         if not path:

@@ -35,6 +35,8 @@ han_viet_path = BASE_DIR / "ChinesePhienAmWords.txt"
 vietphrase_path = BASE_DIR / "VietPhrase.txt"
 names_path = BASE_DIR / "Names.txt"
 luat_nhan_path = BASE_DIR / "LuatNhan.txt"
+cedict_path = BASE_DIR / "cedict_ts.u8"
+thieuchuu_path = BASE_DIR / "ThieuChuu.txt"
 
 @app.on_event("startup")
 async def startup_event():
@@ -44,7 +46,9 @@ async def startup_event():
             han_viet_path=han_viet_path,
             vietphrase_path=vietphrase_path,
             names_path=names_path,
-            luat_nhan_path=luat_nhan_path
+            luat_nhan_path=luat_nhan_path,
+            cedict_path=cedict_path,
+            thieuchuu_path=thieuchuu_path
         )
         print("Dictionaries loaded successfully!")
     except Exception as e:

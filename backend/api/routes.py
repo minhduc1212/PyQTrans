@@ -6,6 +6,7 @@ from typing import List, Optional
 
 from ..core.translator_instance import translator
 from ..core.constants import TranslationMode, WrapMode, Algorithm
+from ..core.utils import is_cjk
 from .models import (
     TranslateRequest, TranslateResponse, CharRangeModel,
     DictUpdateRequest, DictSearchResponseItem, DictStats
@@ -44,93 +45,156 @@ def api_translate(req: TranslateRequest):
         raise HTTPException(status_code=400, detail=f"Invalid algorithm: {req.algorithm}")
 
     try:
-        res = translator.translate(
-            req.text,
-            mode=mode,
-            wrap=wrap,
-            algorithm=algo,
-            prioritize_names=req.prioritize_names
-        )
+        raw_lines = req.text.splitlines(keepends=True)
         
-        # Convert CharRange objects to CharRangeModel pydantic models
-        src_models = [CharRangeModel(start=r.start, length=r.length) for r in res.source_ranges]
-        out_models = [CharRangeModel(start=r.start, length=r.length) for r in res.output_ranges]
-        
-        # Build interactive tokens by segmenting the output text res.text
+        combined_text = ""
+        src_models = []
+        out_models = []
+        combined_untranslated = []
         tokens = []
-        last_src_idx = 0
-        last_out_idx = 0
+        
+        src_offset = 0
+        out_offset = 0
         token_id = 0
         
-        # Sort ranges to ensure they are sequential by output start position
-        paired_ranges = sorted(
-            zip(res.source_ranges, res.output_ranges),
-            key=lambda x: x[1].start
-        )
-        
-        for src_r, out_r in paired_ranges:
-            # If there is a gap in the output text
-            if out_r.start > last_out_idx:
-                gap_out_text = res.text[last_out_idx : out_r.start]
-                
-                # Corresponding source gap in the Chinese text
-                gap_src_start = last_src_idx
-                gap_src_len = src_r.start - last_src_idx
-                if gap_src_len < 0:
-                    gap_src_len = 0
-                    
-                gap_src_text = req.text[gap_src_start : gap_src_start + gap_src_len]
-                
+        for line in raw_lines:
+            # Check if line is empty or whitespace-only
+            if not line.strip():
+                combined_text += line
                 tokens.append({
+                    "id": token_id,
+                    "chinese": line,
+                    "vietphrase": line,
+                    "han_viet": line,
+                    "is_chinese": False,
+                    "src_start": src_offset,
+                    "src_len": len(line)
+                })
+                token_id += 1
+                
+                src_offset += len(line)
+                out_offset += len(line)
+                continue
+                
+            # Strip ending line breaks to translate the line content properly
+            line_text = line
+            ending = ""
+            if line_text.endswith("\r\n"):
+                ending = "\r\n"
+                line_text = line_text[:-2]
+            elif line_text.endswith("\n"):
+                ending = "\n"
+                line_text = line_text[:-1]
+                
+            res = translator.translate(
+                line_text,
+                mode=mode,
+                wrap=wrap,
+                algorithm=algo,
+                prioritize_names=req.prioritize_names
+            )
+            
+            combined_untranslated.extend(res.untranslated)
+            
+            line_tokens = []
+            last_src_idx = 0
+            last_out_idx = 0
+            
+            # Sort ranges to ensure they are sequential by output start position
+            paired_ranges = sorted(
+                zip(res.source_ranges, res.output_ranges),
+                key=lambda x: x[1].start
+            )
+            
+            for src_r, out_r in paired_ranges:
+                # If there is a gap in the output text
+                if out_r.start > last_out_idx:
+                    gap_out_text = res.text[last_out_idx : out_r.start]
+                    
+                    # Corresponding source gap in the Chinese text
+                    gap_src_start = last_src_idx
+                    gap_src_len = src_r.start - last_src_idx
+                    if gap_src_len < 0:
+                        gap_src_len = 0
+                        
+                    gap_src_text = line_text[gap_src_start : gap_src_start + gap_src_len]
+                    
+                    line_tokens.append({
+                        "id": token_id,
+                        "chinese": gap_src_text if gap_src_text else "",
+                        "vietphrase": gap_out_text,
+                        "han_viet": gap_out_text,
+                        "is_chinese": False,
+                        "src_start": gap_src_start + src_offset,
+                        "src_len": gap_src_len
+                    })
+                    token_id += 1
+                
+                chinese_word = line_text[src_r.start : src_r.start + src_r.length]
+                vp_word = res.text[out_r.start : out_r.start + out_r.length]
+                hv_word = translator.to_han_viet(chinese_word)
+                
+                line_tokens.append({
+                    "id": token_id,
+                    "chinese": chinese_word,
+                    "vietphrase": vp_word,
+                    "han_viet": hv_word,
+                    "is_chinese": True,
+                    "src_start": src_r.start + src_offset,
+                    "src_len": src_r.length
+                })
+                token_id += 1
+                last_src_idx = src_r.start + src_r.length
+                last_out_idx = out_r.start + out_r.length
+                
+                # Map range to combined offsets
+                src_models.append(CharRangeModel(start=src_r.start + src_offset, length=src_r.length))
+                out_models.append(CharRangeModel(start=out_r.start + out_offset, length=out_r.length))
+                
+            # Add final gap in this line if any
+            if last_out_idx < len(res.text):
+                gap_out_text = res.text[last_out_idx:]
+                gap_src_start = last_src_idx
+                gap_src_len = len(line_text) - last_src_idx
+                gap_src_text = line_text[gap_src_start:]
+                
+                line_tokens.append({
                     "id": token_id,
                     "chinese": gap_src_text if gap_src_text else "",
                     "vietphrase": gap_out_text,
                     "han_viet": gap_out_text,
                     "is_chinese": False,
-                    "src_start": gap_src_start,
+                    "src_start": gap_src_start + src_offset,
                     "src_len": gap_src_len
                 })
                 token_id += 1
+                
+            tokens.extend(line_tokens)
             
-            chinese_word = req.text[src_r.start : src_r.start + src_r.length]
-            vp_word = res.text[out_r.start : out_r.start + out_r.length]
-            hv_word = translator.to_han_viet(chinese_word)
+            combined_text += res.text
             
-            tokens.append({
-                "id": token_id,
-                "chinese": chinese_word,
-                "vietphrase": vp_word,
-                "han_viet": hv_word,
-                "is_chinese": True,
-                "src_start": src_r.start,
-                "src_len": src_r.length
-            })
-            token_id += 1
-            last_src_idx = src_r.start + src_r.length
-            last_out_idx = out_r.start + out_r.length
+            if ending:
+                combined_text += ending
+                tokens.append({
+                    "id": token_id,
+                    "chinese": ending,
+                    "vietphrase": ending,
+                    "han_viet": ending,
+                    "is_chinese": False,
+                    "src_start": len(line_text) + src_offset,
+                    "src_len": len(ending)
+                })
+                token_id += 1
+                
+            # Update offsets for next line
+            src_offset += len(line)
+            out_offset += len(res.text) + len(ending)
             
-        # Add final gap if any
-        if last_out_idx < len(res.text):
-            gap_out_text = res.text[last_out_idx:]
-            gap_src_start = last_src_idx
-            gap_src_len = len(req.text) - last_src_idx
-            gap_src_text = req.text[gap_src_start:]
-            
-            tokens.append({
-                "id": token_id,
-                "chinese": gap_src_text if gap_src_text else "",
-                "vietphrase": gap_out_text,
-                "han_viet": gap_out_text,
-                "is_chinese": False,
-                "src_start": gap_src_start,
-                "src_len": gap_src_len
-            })
-        
         return TranslateResponse(
-            text=res.text,
+            text=combined_text,
             source_ranges=src_models,
             output_ranges=out_models,
-            untranslated=res.untranslated,
+            untranslated=combined_untranslated,
             tokens=tokens
         )
     except Exception as e:
@@ -145,6 +209,35 @@ def get_dict_stats():
         han_viet_count=len(translator._han_viet),
         luat_nhan_count=len(translator._luat_nhan_raw)
     )
+
+
+@router.get("/dict/lookup")
+def lookup_dictionary(q: str = Query(...)):
+    q = q.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+        
+    whole_word = {
+        "cedict": translator._cedict.get(q, []),
+        "thieuchuu": translator._thieuchuu.get(q, None)
+    }
+    
+    characters = []
+    # If query has length > 1, search for each character
+    if len(q) > 1:
+        for char in q:
+            if is_cjk(char):
+                characters.append({
+                    "char": char,
+                    "cedict": translator._cedict.get(char, []),
+                    "thieuchuu": translator._thieuchuu.get(char, None)
+                })
+                
+    return {
+        "query": q,
+        "whole_word": whole_word,
+        "characters": characters
+    }
 
 
 @router.get("/dict/search", response_model=List[DictSearchResponseItem])

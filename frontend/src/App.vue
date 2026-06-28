@@ -30,6 +30,21 @@ const saveSettings = (newSettings) => {
   localStorage.setItem('pyqtrans_settings', JSON.stringify(settings));
 };
 
+const currentTheme = ref('dark');
+
+const toggleTheme = () => {
+  const body = document.body;
+  if (body.classList.contains('theme-light')) {
+    body.classList.remove('theme-light');
+    currentTheme.value = 'dark';
+    localStorage.setItem('pyqtrans_theme', 'dark');
+  } else {
+    body.classList.add('theme-light');
+    currentTheme.value = 'light';
+    localStorage.setItem('pyqtrans_theme', 'light');
+  }
+};
+
 // Fetch dictionary statistics
 const fetchStats = async () => {
   try {
@@ -55,6 +70,16 @@ onMounted(() => {
     }
   }
 
+  // Load saved theme
+  const savedTheme = localStorage.getItem('pyqtrans_theme') || 'dark';
+  if (savedTheme === 'light') {
+    document.body.classList.add('theme-light');
+    currentTheme.value = 'light';
+  } else {
+    document.body.classList.remove('theme-light');
+    currentTheme.value = 'dark';
+  }
+
   fetchStats();
 });
 </script>
@@ -65,7 +90,13 @@ onMounted(() => {
     <header class="app-header glass-panel m-4 p-4">
       <div class="header-main flex items-center justify-between">
         <div class="logo-area">
-          <h1 class="logo-title">PyQTrans <span class="logo-ver">Web 2.0</span></h1>
+          <div class="flex items-center gap-3">
+            <h1 class="logo-title">PyQTrans <span class="logo-ver">Web 2.0</span></h1>
+            <button @click="toggleTheme" class="btn btn-secondary py-1 px-3 text-xs" style="text-transform: none;">
+              <span v-if="currentTheme === 'light'">🌙 Tối</span>
+              <span v-else>☀️ Sáng</span>
+            </button>
+          </div>
           <p class="logo-sub">Trình dịch Trung - Việt thông minh & hiện đại</p>
         </div>
 

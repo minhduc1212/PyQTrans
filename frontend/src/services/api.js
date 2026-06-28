@@ -78,4 +78,15 @@ export default {
     });
     return response.data;
   },
+
+  /**
+   * Tra cứu từ điển CC-CEDICT và Thiều Chửu
+   * @param {string} query 
+   */
+  async lookupDict(query) {
+    const response = await apiClient.get('/api/dict/lookup', {
+      params: { q: query },
+    });
+    return response.data;
+  },
 };
