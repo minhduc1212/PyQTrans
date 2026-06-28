@@ -30,18 +30,12 @@ const saveSettings = (newSettings) => {
   localStorage.setItem('pyqtrans_settings', JSON.stringify(settings));
 };
 
-const currentTheme = ref('dark');
+// Ref to active tab component
+const tabRef = ref(null);
 
-const toggleTheme = () => {
-  const body = document.body;
-  if (body.classList.contains('theme-light')) {
-    body.classList.remove('theme-light');
-    currentTheme.value = 'dark';
-    localStorage.setItem('pyqtrans_theme', 'dark');
-  } else {
-    body.classList.add('theme-light');
-    currentTheme.value = 'light';
-    localStorage.setItem('pyqtrans_theme', 'light');
+const triggerTranslate = () => {
+  if (tabRef.value && tabRef.value.translateText) {
+    tabRef.value.translateText();
   }
 };
 
@@ -59,95 +53,81 @@ const fetchStats = async () => {
 };
 
 onMounted(() => {
-  // Load saved settings
-  const saved = localStorage.getItem('pyqtrans_settings');
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved);
-      Object.assign(settings, parsed);
-    } catch (e) {
-      console.error('Failed to parse settings:', e);
-    }
-  }
-
-  // Load saved theme
-  const savedTheme = localStorage.getItem('pyqtrans_theme') || 'dark';
-  if (savedTheme === 'light') {
-    document.body.classList.add('theme-light');
-    currentTheme.value = 'light';
-  } else {
-    document.body.classList.remove('theme-light');
-    currentTheme.value = 'dark';
-  }
-
+  // Force Light mode always
+  document.body.classList.add('theme-light');
   fetchStats();
 });
 </script>
 
 <template>
   <div class="app-container">
-    <!-- Beautiful Premium Header -->
-    <header class="app-header glass-panel m-4 p-4">
-      <div class="header-main flex items-center justify-between">
-        <div class="logo-area">
-          <div class="flex items-center gap-3">
-            <h1 class="logo-title">PyQTrans <span class="logo-ver">Web 2.0</span></h1>
-            <button @click="toggleTheme" class="btn btn-secondary py-1 px-3 text-xs" style="text-transform: none;">
-              <span v-if="currentTheme === 'light'">🌙 Tối</span>
-              <span v-else>☀️ Sáng</span>
-            </button>
+    <!-- Compact Editorial Header -->
+    <header class="app-header glass-panel m-4 py-2 px-4">
+      <div class="header-main flex items-center justify-between flex-wrap gap-4">
+        <!-- Left Side: Logo and Navigation Links in a single row -->
+        <div class="flex items-center gap-6">
+          <div class="logo-area">
+            <h1 class="logo-title">PYQTRANS</h1>
           </div>
-          <p class="logo-sub">Trình dịch Trung - Việt thông minh & hiện đại</p>
+          <!-- Navigation Tabs inline next to logo -->
+          <nav class="header-nav">
+            <button 
+              @click="activeTab = 'translate'" 
+              :class="['nav-link', { 'active': activeTab === 'translate' }]"
+            >
+              Dịch thuật
+            </button>
+            <button 
+              @click="activeTab = 'dict'" 
+              :class="['nav-link', { 'active': activeTab === 'dict' }]"
+            >
+              Quản lý từ điển
+            </button>
+            <button 
+              @click="activeTab = 'settings'" 
+              :class="['nav-link', { 'active': activeTab === 'settings' }]"
+            >
+              Cài đặt dịch
+            </button>
+          </nav>
         </div>
 
-        <!-- Dictionary Statistics Badges -->
-        <div class="stats-panel flex gap-4">
-          <div class="stat-box">
-            <span class="stat-num">{{ stats.vietphrase.toLocaleString() }}</span>
-            <span class="stat-lbl">VietPhrase</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num">{{ stats.names.toLocaleString() }}</span>
-            <span class="stat-lbl">Names</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num">{{ stats.hanViet.toLocaleString() }}</span>
-            <span class="stat-lbl">Hán Việt</span>
-          </div>
-          <div class="stat-box">
+        <!-- Right Side: Metrics and translate button -->
+        <div class="flex items-center gap-4">
+          <!-- Dictionary Statistics compact layout with dividers -->
+          <div class="stats-panel flex items-center gap-2 text-xs">
+            <span class="stat-lbl">VietPhrase:</span>
+            <span class="stat-num mr-2">{{ stats.vietphrase.toLocaleString() }}</span>
+            <span class="stat-divider">|</span>
+            <span class="stat-lbl ml-2">Names:</span>
+            <span class="stat-num mr-2">{{ stats.names.toLocaleString() }}</span>
+            <span class="stat-divider">|</span>
+            <span class="stat-lbl ml-2">Hán Việt:</span>
+            <span class="stat-num mr-2">{{ stats.hanViet.toLocaleString() }}</span>
+            <span class="stat-divider">|</span>
+            <span class="stat-lbl ml-2">Luật Nhân:</span>
             <span class="stat-num">{{ stats.luatNhan.toLocaleString() }}</span>
-            <span class="stat-lbl">Luật Nhân</span>
           </div>
+
+          <!-- DỊCH VĂN BẢN Button in Header -->
+          <button 
+            v-if="activeTab === 'translate'"
+            @click="triggerTranslate"
+            :disabled="tabRef?.isLoading || !tabRef?.canTranslate"
+            class="btn btn-primary btn-translate-header"
+          >
+            <span v-if="tabRef?.isLoading" class="spinner mr-1 !border-white"></span>
+            <span>DỊCH VĂN BẢN</span>
+          </button>
         </div>
       </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="header-nav mt-4">
-        <button 
-          @click="activeTab = 'translate'" 
-          :class="['nav-link', { 'active': activeTab === 'translate' }]"
-        >
-          📝 Dịch thuật
-        </button>
-        <button 
-          @click="activeTab = 'dict'" 
-          :class="['nav-link', { 'active': activeTab === 'dict' }]"
-        >
-          📂 Quản lý từ điển
-        </button>
-        <button 
-          @click="activeTab = 'settings'" 
-          :class="['nav-link', { 'active': activeTab === 'settings' }]"
-        >
-          ⚙️ Cài đặt dịch
-        </button>
-      </nav>
     </header>
 
     <!-- Main Workspace Area -->
     <main class="app-main flex-1 px-4 pb-6">
       <KeepAlive>
         <component 
+          ref="tabRef"
           :is="activeTab === 'translate' ? TranslateTab : activeTab === 'dict' ? DictManagerTab : SettingsTab"
           :settings="settings"
           @update-settings="saveSettings"
@@ -161,9 +141,8 @@ onMounted(() => {
 <style>
 /* Page Layout */
 .app-header {
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(30, 37, 65, 0.6) 0%, rgba(18, 22, 38, 0.7) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
 }
 
 .px-4 { padding-left: 16px; padding-right: 16px; }
@@ -171,78 +150,60 @@ onMounted(() => {
 
 /* Logo Branding */
 .logo-title {
-  font-size: 1.6rem;
+  font-family: var(--font-sans);
+  font-size: 1.1rem;
   font-weight: 800;
-  background: linear-gradient(to right, #6366f1, #d946ef, #10b981);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #181011;
+  letter-spacing: 0.05em;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .logo-ver {
-  font-size: 0.8rem;
-  font-weight: 600;
-  background: var(--primary-glow);
-  color: var(--primary);
-  border: 1px solid var(--border-color-glow);
-  padding: 1px 6px;
-  border-radius: 6px;
-  -webkit-text-fill-color: initial; /* Reset text gradient */
+  font-size: 0.65rem;
+  font-weight: 700;
+  border: 1px solid #181011;
+  color: #181011;
+  padding: 1px 3px;
 }
 
-.logo-sub {
-  font-size: 0.85rem;
+/* Statistics - Compact Editorial Dividers */
+.stat-lbl {
   color: var(--text-secondary);
-}
-
-/* Statistics widgets */
-.stat-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--border-color);
-  padding: 6px 16px;
-  border-radius: 10px;
-  min-width: 90px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .stat-num {
   font-family: var(--font-mono);
-  font-size: 1.1rem;
   font-weight: 700;
-  color: var(--secondary);
+  color: #181011;
 }
 
-.stat-lbl {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  font-weight: 500;
-  text-transform: uppercase;
+.stat-divider {
+  color: var(--border-color);
 }
 
 /* Navigation Links */
 .header-nav {
   display: flex;
-  gap: 12px;
-  border-top: 1px solid var(--border-color);
-  padding-top: 16px;
+  gap: 4px;
 }
 
 .nav-link {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   font-family: var(--font-sans);
   color: var(--text-secondary);
-  font-size: 0.95rem;
-  font-weight: 600;
-  padding: 8px 16px;
-  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
   cursor: pointer;
   transition: all var(--transition-fast);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .nav-link:hover {
@@ -251,8 +212,15 @@ onMounted(() => {
 }
 
 .nav-link.active {
-  color: white;
-  background: var(--primary);
-  box-shadow: 0 4px 12px var(--primary-glow);
+  color: #ffffff;
+  background: #181011;
+  border-color: #181011;
+}
+
+/* Compact button in header */
+.btn-translate-header {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
 }
 </style>

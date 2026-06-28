@@ -19,12 +19,12 @@ const updateVal = (key, val) => {
 <template>
   <div class="settings-tab flex flex-col gap-4">
     <div class="glass-panel p-6">
-      <h3 class="panel-title mb-6">Cài đặt Dịch Thuật</h3>
+      <h3 class="panel-title mb-6 text-[12px] font-bold tracking-wider uppercase border-b pb-3">Cài đặt Dịch Thuật</h3>
 
       <div class="settings-grid">
         <!-- 1. Translation Mode -->
         <div class="setting-item">
-          <label class="setting-label">Chế độ dịch chính (Translation Mode)</label>
+          <label class="setting-label text-xs font-bold uppercase tracking-wider text-muted">Chế độ dịch chính (Translation Mode)</label>
           <div class="radio-group">
             <label class="radio-label">
               <input 
@@ -34,7 +34,7 @@ const updateVal = (key, val) => {
               >
               <div class="radio-custom">
                 <span class="title">VietPhrase Đơn Nghĩa</span>
-                <span class="desc">Chỉ lấy nghĩa đầu tiên của từ điển (Dễ đọc nhất)</span>
+                <span class="desc text-xs mt-0.5">Chỉ lấy nghĩa đầu tiên của từ điển (Dễ đọc nhất)</span>
               </div>
             </label>
             <label class="radio-label">
@@ -45,7 +45,7 @@ const updateVal = (key, val) => {
               >
               <div class="radio-custom">
                 <span class="title">VietPhrase Đa Nghĩa</span>
-                <span class="desc">Hiển thị mọi nghĩa cách nhau bằng dấu gạch chéo "/"</span>
+                <span class="desc text-xs mt-0.5">Hiển thị mọi nghĩa cách nhau bằng dấu gạch chéo "/"</span>
               </div>
             </label>
             <label class="radio-label">
@@ -56,7 +56,7 @@ const updateVal = (key, val) => {
               >
               <div class="radio-custom">
                 <span class="title">Phiên Âm Hán Việt</span>
-                <span class="desc">Chuyển từng chữ Hán sang phiên âm Hán Việt thuần túy</span>
+                <span class="desc text-xs mt-0.5">Chuyển từng chữ Hán sang phiên âm Hán Việt thuần túy</span>
               </div>
             </label>
           </div>
@@ -64,7 +64,7 @@ const updateVal = (key, val) => {
 
         <!-- 2. Wrap bracket -->
         <div class="setting-item">
-          <label class="setting-label">Bao bọc dấu ngoặc vuông []</label>
+          <label class="setting-label text-xs font-bold uppercase tracking-wider text-muted">Bao bọc dấu ngoặc vuông []</label>
           <div class="toggle-container">
             <label class="toggle-switch">
               <input 
@@ -76,14 +76,14 @@ const updateVal = (key, val) => {
             </label>
             <div class="toggle-info">
               <span class="title">Bọc dấu [ ] quanh cụm nhiều nghĩa</span>
-              <span class="desc">Tiện theo dõi các từ có nhiều nghĩa trong bản dịch VietPhrase đa nghĩa</span>
+              <span class="desc text-xs mt-0.5">Tiện theo dõi các từ có nhiều nghĩa trong bản dịch VietPhrase đa nghĩa</span>
             </div>
           </div>
         </div>
 
         <!-- 3. Translation Algorithm -->
         <div class="setting-item">
-          <label class="setting-label">Thuật toán phân tích (Algorithm)</label>
+          <label class="setting-label text-xs font-bold uppercase tracking-wider text-muted">Thuật toán phân tích (Algorithm)</label>
           <div class="select-wrapper">
             <select 
               :value="settings.algorithm" 
@@ -94,14 +94,14 @@ const updateVal = (key, val) => {
               <option value="longest_match">Longest Match (Tham lam khớp dài nhất trước)</option>
             </select>
           </div>
-          <p class="setting-helper mt-2">
+          <p class="setting-helper mt-2 text-xs">
             Thuật toán SMART sẽ đánh giá ngữ cảnh xung quanh để tránh việc cắt cụm từ dài hơn ở các chữ tiếp theo.
           </p>
         </div>
 
         <!-- 4. Prioritize Names -->
         <div class="setting-item">
-          <label class="setting-label">Ưu tiên từ điển Names (Tên riêng)</label>
+          <label class="setting-label text-xs font-bold uppercase tracking-wider text-muted">Ưu tiên từ điển Names (Tên riêng)</label>
           <div class="toggle-container">
             <label class="toggle-switch">
               <input 
@@ -113,7 +113,7 @@ const updateVal = (key, val) => {
             </label>
             <div class="toggle-info">
               <span class="title">Dịch tên riêng trước</span>
-              <span class="desc">Ưu tiên tra cứu từ điển Names.txt trước rồi mới tra cứu từ điển VietPhrase</span>
+              <span class="desc text-xs mt-0.5">Ưu tiên tra cứu từ điển Names.txt trước rồi mới tra cứu từ điển VietPhrase</span>
             </div>
           </div>
         </div>
@@ -129,10 +129,7 @@ const updateVal = (key, val) => {
 }
 
 .panel-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  border-bottom: 1px solid var(--border-color);
-  padding-bottom: 12px;
+  color: var(--text-primary);
 }
 
 .settings-grid {
@@ -148,13 +145,10 @@ const updateVal = (key, val) => {
 }
 
 .setting-label {
-  font-size: 0.95rem;
-  font-weight: 600;
   color: var(--text-secondary);
 }
 
 .setting-helper {
-  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
@@ -169,21 +163,20 @@ const updateVal = (key, val) => {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
   padding: 12px 16px;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
 .radio-label:hover {
   background: var(--bg-hover);
-  border-color: var(--border-color-glow);
+  border-color: #181011;
 }
 
 .radio-label input[type="radio"] {
   margin-top: 4px;
-  accent-color: var(--primary);
+  accent-color: #181011;
 }
 
 .radio-custom {
@@ -192,13 +185,12 @@ const updateVal = (key, val) => {
 }
 
 .radio-custom .title {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
 .radio-custom .desc {
-  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
@@ -207,10 +199,9 @@ const updateVal = (key, val) => {
   display: flex;
   align-items: center;
   gap: 16px;
-  background: rgba(255, 255, 255, 0.01);
+  background: #ffffff;
   padding: 12px 16px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
 }
 
 .toggle-info {
@@ -219,12 +210,11 @@ const updateVal = (key, val) => {
 }
 
 .toggle-info .title {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .toggle-info .desc {
-  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
@@ -249,28 +239,29 @@ const updateVal = (key, val) => {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(255, 255, 255, 0.1);
-  transition: .2s;
-  border-radius: 24px;
+  background-color: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  transition: .15s;
 }
 
 .toggle-slider:before {
   position: absolute;
   content: "";
-  height: 18px;
-  width: 18px;
+  height: 16px;
+  width: 16px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
-  transition: .2s;
-  border-radius: 50%;
+  background-color: #181011;
+  transition: .15s;
 }
 
 input:checked + .toggle-slider {
-  background-color: var(--primary);
+  background-color: #181011;
+  border-color: #181011;
 }
 
 input:checked + .toggle-slider:before {
   transform: translateX(20px);
+  background-color: #ffffff;
 }
 </style>

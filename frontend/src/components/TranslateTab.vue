@@ -534,6 +534,14 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown);
   document.removeEventListener('click', closePopoverOnOutsideClick);
 });
+
+const canTranslate = computed(() => !!chineseText.value.trim());
+
+defineExpose({
+  translateText,
+  isLoading,
+  canTranslate
+});
 </script>
 
 <template>
@@ -552,22 +560,18 @@ onUnmounted(() => {
       :style="{ top: popoverY + 'px', left: popoverX + 'px' }"
     >
       <div class="popover-header flex items-center justify-between mb-3 border-b border-color pb-2">
-        <span class="popover-title font-semibold text-accent flex items-center gap-1 text-sm">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-          </svg>
+        <span class="popover-title font-bold text-accent flex items-center gap-1 text-[11px] uppercase tracking-wider">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-accent"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"></path></svg>
           <span>Sửa nhanh: "{{ editForm.key }}"</span>
         </span>
         <button @click="popoverActive = false" class="btn-close-popover" title="Đóng">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
 
       <!-- Key Customization inside Popover -->
       <div class="mb-3">
-        <label class="text-xs text-muted block mb-1">Chữ Hán gốc:</label>
+        <label class="text-[10px] text-muted font-bold block mb-1 uppercase tracking-wider">Chữ Hán gốc:</label>
         <input 
           type="text" 
           v-model="editForm.key" 
@@ -582,36 +586,36 @@ onUnmounted(() => {
         <!-- 1. VietPhrase -->
         <div class="popover-field-group">
           <div class="flex justify-between items-center mb-1">
-            <span class="text-xs text-muted font-medium">VietPhrase:</span>
-            <span v-if="hasDictType('vietphrase')" class="badge badge-success text-[10px] py-0 px-1">Đã có</span>
+            <span class="text-[10px] text-muted font-bold uppercase tracking-wider">VietPhrase:</span>
+            <span v-if="hasDictType('vietphrase')" class="badge-status-dict">Đã có</span>
           </div>
           <div class="flex gap-1">
             <input type="text" v-model="editForm.vietphrase" class="form-input form-input-sm text-sm flex-1" placeholder="Nghĩa dịch VietPhrase">
-            <button @click="saveToDictQuick('vietphrase')" class="btn btn-sm btn-success py-1 px-2 text-xs">Lưu</button>
+            <button @click="saveToDictQuick('vietphrase')" class="btn btn-sm btn-primary">Lưu</button>
           </div>
         </div>
 
         <!-- 2. Name -->
         <div class="popover-field-group">
           <div class="flex justify-between items-center mb-1">
-            <span class="text-xs text-muted font-medium">Tên riêng (Names):</span>
-            <span v-if="hasDictType('names')" class="badge badge-primary text-[10px] py-0 px-1">Đã có</span>
+            <span class="text-[10px] text-muted font-bold uppercase tracking-wider">Tên riêng (Names):</span>
+            <span v-if="hasDictType('names')" class="badge-status-dict">Đã có</span>
           </div>
           <div class="flex gap-1">
             <input type="text" v-model="editForm.names" class="form-input form-input-sm text-sm flex-1" placeholder="Dịch tên riêng (viết hoa...)">
-            <button @click="saveToDictQuick('names')" class="btn btn-sm btn-primary py-1 px-2 text-xs">Lưu</button>
+            <button @click="saveToDictQuick('names')" class="btn btn-sm btn-primary">Lưu</button>
           </div>
         </div>
 
         <!-- 3. HanViet -->
         <div class="popover-field-group">
           <div class="flex justify-between items-center mb-1">
-            <span class="text-xs text-muted font-medium">Phiên âm:</span>
-            <span v-if="hasDictType('han_viet')" class="badge badge-secondary text-[10px] py-0 px-1">Đã có</span>
+            <span class="text-[10px] text-muted font-bold uppercase tracking-wider">Phiên âm:</span>
+            <span v-if="hasDictType('han_viet')" class="badge-status-dict">Đã có</span>
           </div>
           <div class="flex gap-1">
             <input type="text" v-model="editForm.hanViet" class="form-input form-input-sm text-sm flex-1" placeholder="Phiên âm Hán Việt">
-            <button @click="saveToDictQuick('han_viet')" class="btn btn-sm btn-secondary py-1 px-2 text-xs">Lưu</button>
+            <button @click="saveToDictQuick('han_viet')" class="btn btn-sm btn-primary">Lưu</button>
           </div>
         </div>
       </div>
@@ -632,13 +636,7 @@ onUnmounted(() => {
     <!-- Top Row: Input Textarea -->
     <div class="glass-panel p-4 flex flex-col gap-4">
       <div class="flex items-center justify-between">
-        <h3 class="panel-title">Chữ Trung Quốc (Nguồn)</h3>
-        <div class="flex gap-2">
-          <button @click="translateText" :disabled="isLoading || !chineseText.trim()" class="btn btn-primary">
-            <span v-if="isLoading" class="spinner"></span>
-            <span>Dịch văn bản</span>
-          </button>
-        </div>
+        <h3 class="panel-title text-[12px] font-bold tracking-wider uppercase">Chữ Trung Quốc (Nguồn)</h3>
       </div>
       <textarea
         v-model="chineseText"
@@ -648,23 +646,67 @@ onUnmounted(() => {
       ></textarea>
     </div>
 
+    <!-- Loading System Status Board -->
+    <div v-if="isLoading" class="glass-panel p-4 flex flex-col gap-3 status-board">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-muted border-b pb-2 mb-1">Trạng thái hệ thống dịch / Translation System Status</div>
+      <div class="flex flex-col gap-2">
+        <!-- Item 1: Transcribing Source Format -->
+        <div class="flex items-center justify-between text-xs py-1 border-b border-dashed border-color">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            <span class="font-medium text-secondary">Transcribing source text formatting...</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-20 bg-hover h-1">
+              <div class="bg-primary h-1" style="width: 100%"></div>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+        </div>
+        
+        <!-- Item 2: Translating -->
+        <div class="flex items-center justify-between text-xs py-1 border-b border-dashed border-color">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span class="font-bold text-primary">Translating Chinese tokens to VietPhrase...</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-20 bg-hover h-1">
+              <div class="bg-primary h-1 animate-pulse" style="width: 60%"></div>
+            </div>
+            <span class="spinner !border-primary"></span>
+          </div>
+        </div>
+        
+        <!-- Item 3: Synthesizing -->
+        <div class="flex items-center justify-between text-xs py-1">
+          <div class="flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span class="font-medium text-muted">Synthesizing Sino-Vietnamese alignment...</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-20 bg-hover h-1">
+              <div class="bg-primary h-1" style="width: 0%"></div>
+            </div>
+            <span class="text-[10px] text-muted font-bold tracking-wider uppercase">WAITING</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Middle Row: Interactive 3-Pane translation display -->
     <div v-if="result" class="grid-3 flex-1 min-h-[300px]">
       <!-- 1. Chinese Segment View -->
       <div class="glass-panel p-4 flex flex-col">
-        <div class="panel-header-row">
-          <h4 class="panel-subtitle text-muted">Segment Trung Quốc</h4>
+        <div class="panel-header-row flex items-center justify-between border-b pb-2 mb-3">
+          <h4 class="panel-subtitle text-[12px] font-bold tracking-wider uppercase">Segment Trung Quốc</h4>
           <button @click="copyChinese" class="btn-copy" :class="{ 'copied': copiedState.chinese }" title="Sao chép chữ Hán gốc">
-            <svg v-if="!copiedState.chinese" xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-            </svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
+            <svg v-if="!copiedState.chinese" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg>
             <span>{{ copiedState.chinese ? 'Đã sao chép' : 'Sao chép' }}</span>
           </button>
         </div>
-        <div class="scroll-pane segment-pane">
+        <div class="scroll-pane segment-pane font-mono">
           <template v-for="token in result.tokens" :key="'zh-' + token.id">
             <br v-if="token.chinese === '\n' || token.chinese === '\r\n'">
             <template v-else-if="token.is_chinese">
@@ -698,15 +740,11 @@ onUnmounted(() => {
 
       <!-- 2. VietPhrase Segment View -->
       <div class="glass-panel p-4 flex flex-col">
-        <div class="panel-header-row">
-          <h4 class="panel-subtitle text-muted">VietPhrase</h4>
+        <div class="panel-header-row flex items-center justify-between border-b pb-2 mb-3">
+          <h4 class="panel-subtitle text-[12px] font-bold tracking-wider uppercase">VietPhrase</h4>
           <button @click="copyVietphrase" class="btn-copy" :class="{ 'copied': copiedState.vietphrase }" title="Sao chép VietPhrase">
-            <svg v-if="!copiedState.vietphrase" xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-            </svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
+            <svg v-if="!copiedState.vietphrase" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg>
             <span>{{ copiedState.vietphrase ? 'Đã sao chép' : 'Sao chép' }}</span>
           </button>
         </div>
@@ -745,15 +783,11 @@ onUnmounted(() => {
 
       <!-- 3. HanViet Segment View -->
       <div class="glass-panel p-4 flex flex-col">
-        <div class="panel-header-row">
-          <h4 class="panel-subtitle text-muted">Hán Việt</h4>
+        <div class="panel-header-row flex items-center justify-between border-b pb-2 mb-3">
+          <h4 class="panel-subtitle text-[12px] font-bold tracking-wider uppercase">Hán Việt</h4>
           <button @click="copyHanViet" class="btn-copy" :class="{ 'copied': copiedState.hanViet }" title="Sao chép Hán Việt">
-            <svg v-if="!copiedState.hanViet" xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-            </svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-copy" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
+            <svg v-if="!copiedState.hanViet" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg>
             <span>{{ copiedState.hanViet ? 'Đã sao chép' : 'Sao chép' }}</span>
           </button>
         </div>
@@ -797,8 +831,8 @@ onUnmounted(() => {
       <!-- Upper part: Chinese Key Edit & Badges -->
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-color">
         <div class="flex-1 w-full">
-          <label class="form-label text-muted mb-1 block text-sm">Từ khóa chữ Hán gốc (Có thể sửa đổi tự do để tùy biến):</label>
-          <div class="flex gap-2">
+          <label class="form-label text-muted mb-1 block text-xs font-bold uppercase tracking-wider">Từ khóa chữ Hán gốc (Có thể sửa đổi tự do để tùy biến):</label>
+          <div class="flex gap-2 items-center">
             <input 
               type="text" 
               v-model="editForm.key" 
@@ -806,82 +840,82 @@ onUnmounted(() => {
               placeholder="Từ khóa chữ Hán"
               @input="onKeyInput"
             >
-            <span v-if="selectedText === 'range'" class="badge badge-warning flex items-center justify-center">Gộp cụm từ</span>
-            <span v-else-if="selectedText" class="badge badge-warning flex items-center justify-center">Bôi đen tự do</span>
+            <span v-if="selectedText === 'range'" class="badge-status-dict">Gộp cụm từ</span>
+            <span v-else-if="selectedText" class="badge-status-dict">Bôi đen tự do</span>
           </div>
         </div>
         
         <!-- Badges for active dictionary existence -->
-        <div class="flex gap-2 self-end">
+        <div class="flex gap-2 self-end mt-2 md:mt-0">
           <span :class="['dict-badge', hasDictType('vietphrase') ? 'active' : 'inactive']">VP</span>
           <span :class="['dict-badge', hasDictType('names') ? 'active' : 'inactive']">Names</span>
           <span :class="['dict-badge', hasDictType('han_viet') ? 'active' : 'inactive']">Phiên Âm</span>
         </div>
       </div>
 
-      <!-- Word Info Summary (original, phienam, full vp, name) -->
-      <div class="word-info-summary glass-panel p-4 mb-6 grid-4">
-        <div class="summary-item">
-          <span class="summary-label text-muted text-xs block mb-1">Chữ Hán gốc (Original)</span>
-          <span class="summary-val font-mono text-lg text-accent font-semibold">{{ editForm.key }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label text-muted text-xs block mb-1">Phiên âm (Phienam)</span>
-          <span class="summary-val text-primary text-base font-medium">{{ summaryInfo.phienam || 'Chưa có' }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label text-muted text-xs block mb-1">VietPhrase đầy đủ (Full VP)</span>
-          <span class="summary-val text-success text-base font-medium">{{ summaryInfo.vietphrase || 'Chưa có' }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label text-muted text-xs block mb-1">Tên riêng (Name)</span>
-          <span class="summary-val text-warning text-base font-medium">{{ summaryInfo.name || 'Chưa có' }}</span>
-        </div>
+      <!-- Word Info Table (Structured Key-Value with borders) -->
+      <div class="word-info-table-wrapper glass-panel mb-6">
+        <table class="word-info-table w-full">
+          <tbody>
+            <tr>
+              <td class="info-label w-1/4">CHỮ HÁN GỐC (ORIGINAL)</td>
+              <td class="info-value font-mono font-bold text-accent">{{ editForm.key }}</td>
+              <td class="info-label w-1/4">PHIÊN ÂM (PHIENAM)</td>
+              <td class="info-value font-bold">{{ summaryInfo.phienam || 'Chưa có' }}</td>
+            </tr>
+            <tr>
+              <td class="info-label">VIETPHRASE ĐẦY ĐỦ (FULL VP)</td>
+              <td class="info-value font-bold text-primary">{{ summaryInfo.vietphrase || 'Chưa có' }}</td>
+              <td class="info-label">TÊN RIÊNG (NAME)</td>
+              <td class="info-value font-bold text-primary">{{ summaryInfo.name || 'Chưa có' }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <!-- Editors Row -->
+      <!-- Dictionary Tooling: 3-column input section for dictionary edits -->
       <div class="grid-3 mb-6">
         <!-- 1. VietPhrase Dict Edit Card -->
         <div class="edit-card">
-          <div class="card-header flex justify-between">
-            <span class="card-title font-semibold text-sm">Từ điển VietPhrase</span>
-            <span class="hotkey-tip">Phím tắt: V</span>
+          <div class="card-header flex justify-between items-center border-b pb-2 mb-3">
+            <span class="card-title text-[11px] font-bold uppercase tracking-wider">Từ điển VietPhrase</span>
+            <span class="hotkey-tip">HOTKEY: V</span>
           </div>
-          <div class="card-body mt-2">
+          <div class="card-body">
             <input type="text" v-model="editForm.vietphrase" class="form-input mb-4" placeholder="Nghĩa dịch VietPhrase">
             <div class="flex gap-2">
-              <button @click="saveToDict('vietphrase')" class="btn btn-success flex-1">Lưu VP</button>
-              <button @click="deleteFromDict('vietphrase')" v-if="hasDictType('vietphrase')" class="btn btn-danger">Xóa</button>
+              <button @click="saveToDict('vietphrase')" class="btn btn-primary flex-1">LƯU VP</button>
+              <button @click="deleteFromDict('vietphrase')" v-if="hasDictType('vietphrase')" class="btn btn-danger btn-outline">XÓA</button>
             </div>
           </div>
         </div>
 
         <!-- 2. Names Dict Edit Card -->
         <div class="edit-card">
-          <div class="card-header flex justify-between">
-            <span class="card-title font-semibold text-sm">Từ điển Names (Tên riêng)</span>
-            <span class="hotkey-tip">Phím tắt: N</span>
+          <div class="card-header flex justify-between items-center border-b pb-2 mb-3">
+            <span class="card-title text-[11px] font-bold uppercase tracking-wider">Từ điển Names (Tên riêng)</span>
+            <span class="hotkey-tip">HOTKEY: N</span>
           </div>
-          <div class="card-body mt-2">
+          <div class="card-body">
             <input type="text" v-model="editForm.names" class="form-input mb-4" placeholder="Nghĩa dịch Names (viết hoa...)">
             <div class="flex gap-2">
-              <button @click="saveToDict('names')" class="btn btn-primary flex-1">Lưu Names</button>
-              <button @click="deleteFromDict('names')" v-if="hasDictType('names')" class="btn btn-danger">Xóa</button>
+              <button @click="saveToDict('names')" class="btn btn-primary flex-1">LƯU NAMES</button>
+              <button @click="deleteFromDict('names')" v-if="hasDictType('names')" class="btn btn-danger btn-outline">XÓA</button>
             </div>
           </div>
         </div>
 
         <!-- 3. HanViet/PhienAm Dict Edit Card -->
         <div class="edit-card">
-          <div class="card-header flex justify-between">
-            <span class="card-title font-semibold text-sm">Phiên âm Hán Việt</span>
-            <span class="hotkey-tip">Phím tắt: P</span>
+          <div class="card-header flex justify-between items-center border-b pb-2 mb-3">
+            <span class="card-title text-[11px] font-bold uppercase tracking-wider">Từ điển Hán Việt</span>
+            <span class="hotkey-tip">HOTKEY: P</span>
           </div>
-          <div class="card-body mt-2">
+          <div class="card-body">
             <input type="text" v-model="editForm.hanViet" class="form-input mb-4" placeholder="Phiên âm Hán Việt">
             <div class="flex gap-2">
-              <button @click="saveToDict('han_viet')" class="btn btn-secondary flex-1">Lưu Hán Việt</button>
-              <button @click="deleteFromDict('han_viet')" v-if="hasDictType('han_viet')" class="btn btn-danger">Xóa</button>
+              <button @click="saveToDict('han_viet')" class="btn btn-primary flex-1">LƯU HÁN VIỆT</button>
+              <button @click="deleteFromDict('han_viet')" v-if="hasDictType('han_viet')" class="btn btn-danger btn-outline">XÓA</button>
             </div>
           </div>
         </div>
@@ -889,46 +923,44 @@ onUnmounted(() => {
 
       <!-- Current values display from search matches -->
       <div v-if="dictMatches.length > 0" class="dict-match-list mb-6">
-        <h5 class="text-secondary mb-2 text-xs font-semibold uppercase tracking-wider">Giá trị hiện tại trong từ điển:</h5>
-        <div class="flex flex-wrap gap-4">
-          <div v-for="match in dictMatches" :key="match.dict_type" class="dict-match-item bg-dark-opacity py-1 px-3 rounded border border-color">
-            <span class="dict-match-type font-semibold text-xs text-primary mr-1">[{{ match.dict_type.toUpperCase() }}]:</span>
-            <span class="dict-match-val text-sm font-medium">{{ match.value }}</span>
+        <h5 class="text-secondary mb-2 text-xs font-bold uppercase tracking-wider">Giá trị hiện tại trong từ điển:</h5>
+        <div class="flex flex-wrap gap-2">
+          <div v-for="match in dictMatches" :key="match.dict_type" class="dict-match-item py-1 px-3 border border-color">
+            <span class="dict-match-type font-bold text-xs text-primary mr-1">[{{ match.dict_type.toUpperCase() }}]:</span>
+            <span class="dict-match-val text-xs font-medium">{{ match.value }}</span>
           </div>
         </div>
       </div>
 
       <!-- External Dictionary Lookup Results (CC-CEDICT & Thiều Chửu) Redesigned -->
       <div v-if="lookupResult" class="external-dict-section mt-6 border-t border-color pt-6">
-        <h4 class="section-title mb-4 flex items-center gap-2 text-primary font-semibold text-base">
-          <svg xmlns="http://www.w3.org/2000/svg" class="icon-dict w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-          </svg>
+        <h4 class="section-title mb-4 flex items-center gap-2 text-primary text-[12px] font-bold uppercase tracking-wider">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
           <span>Tra cứu từ điển bổ sung</span>
         </h4>
         
         <!-- Whole Word Definition Card -->
-        <div class="whole-word-dict mb-6 glass-panel p-4 bg-dark-opacity">
+        <div class="whole-word-dict mb-6 glass-panel p-4">
           <h5 class="text-accent mb-3 flex items-center gap-2 border-b border-color pb-2">
-            <span class="badge badge-primary text-xs py-0.5 px-2">Cả cụm</span>
-            <span class="font-mono text-xl font-bold">{{ lookupResult.query }}</span>
+            <span class="badge-status-dict">Cả cụm</span>
+            <span class="font-mono text-lg font-bold">{{ lookupResult.query }}</span>
           </h5>
           
           <div class="grid-2-cols gap-6">
             <!-- Whole Word CEDICT -->
             <div class="cedict-block">
-              <span class="dict-block-header">CC-CEDICT (MDBG)</span>
+              <span class="dict-block-header text-[10px] text-muted font-bold uppercase tracking-wider block border-b pb-1 mb-2">CC-CEDICT (MDBG)</span>
               <div v-if="lookupResult.whole_word.cedict && lookupResult.whole_word.cedict.length > 0" class="cedict-entries mt-2">
-                <table class="dict-cell-table">
+                <table class="dict-cell-table w-full">
                   <tbody>
                     <tr v-for="(entry, index) in lookupResult.whole_word.cedict" :key="'cedict-w-'+index">
-                      <td width="30%" class="font-semibold text-warning text-sm font-sans">
+                      <td width="30%" class="font-bold text-primary text-xs font-sans pb-2">
                         {{ entry.pinyin }}
-                        <div class="text-[10px] text-muted font-normal mt-0.5">Phồn: {{ entry.traditional }}</div>
+                        <div class="text-[9px] text-muted font-normal mt-0.5">Phồn: {{ entry.traditional }}</div>
                       </td>
-                      <td class="text-secondary text-sm">
+                      <td class="text-secondary text-xs pb-2">
                         <div v-for="(m, mi) in entry.meanings" :key="mi" class="mb-1 flex items-start gap-1">
-                          <span class="text-accent">•</span>
+                          <span>•</span>
                           <span>{{ m }}</span>
                         </div>
                       </td>
@@ -936,16 +968,16 @@ onUnmounted(() => {
                   </tbody>
                 </table>
               </div>
-              <div v-else class="text-muted text-sm mt-2 italic">Không tìm thấy cụm từ trong CC-CEDICT.</div>
+              <div v-else class="text-muted text-xs mt-2 italic">Không tìm thấy cụm từ trong CC-CEDICT.</div>
             </div>
             
             <!-- Whole Word ThieuChuu -->
             <div class="thieuchuu-block">
-              <span class="dict-block-header">Từ điển Thiều Chửu</span>
+              <span class="dict-block-header text-[10px] text-muted font-bold uppercase tracking-wider block border-b pb-1 mb-2">Từ điển Thiều Chửu</span>
               <div v-if="lookupResult.whole_word.thieuchuu" class="thieuchuu-entry mt-2">
-                <div class="flex items-center gap-2 mb-3 bg-black-opacity p-2 rounded">
-                  <span class="text-success font-bold text-xl">{{ lookupResult.whole_word.thieuchuu.pronunciation }}</span>
-                  <span class="text-warning text-sm font-medium">[{{ lookupResult.whole_word.thieuchuu.pinyin }}]</span>
+                <div class="flex items-center gap-2 mb-3 p-1.5 border border-color">
+                  <span class="text-primary font-bold text-base">{{ lookupResult.whole_word.thieuchuu.pronunciation }}</span>
+                  <span class="text-muted text-xs font-medium">[{{ lookupResult.whole_word.thieuchuu.pinyin }}]</span>
                 </div>
                 <div class="dict-timeline pl-2 border-l border-color-glow">
                   <div 
@@ -954,47 +986,47 @@ onUnmounted(() => {
                     class="dict-timeline-item"
                   >
                     <div class="dict-index-badge">{{ li + 1 }}</div>
-                    <div class="dict-meaning-text">{{ line }}</div>
+                    <div class="dict-meaning-text text-xs">{{ line }}</div>
                   </div>
                 </div>
               </div>
-              <div v-else class="text-muted text-sm mt-2 italic">Không tìm thấy cụm từ trong Thiều Chửu.</div>
+              <div v-else class="text-muted text-xs mt-2 italic">Không tìm thấy cụm từ trong Thiều Chửu.</div>
             </div>
           </div>
         </div>
         
         <!-- Individual Character Definitions Grid -->
         <div v-if="lookupResult.characters && lookupResult.characters.length > 0" class="character-dict">
-          <h5 class="text-secondary mb-3 text-sm font-semibold uppercase tracking-wider">Chi tiết từng chữ đơn trong cụm từ:</h5>
+          <h5 class="text-secondary mb-3 text-xs font-bold uppercase tracking-wider">Chi tiết từng chữ đơn trong cụm từ:</h5>
           <div class="grid-2-cols gap-4">
-            <div v-for="c in lookupResult.characters" :key="c.char" class="char-dict-item glass-panel p-4 bg-black-opacity">
-              <h6 class="text-accent font-mono text-xl mb-3 border-b border-color pb-1 flex items-center gap-2 justify-between">
+            <div v-for="c in lookupResult.characters" :key="c.char" class="char-dict-item glass-panel p-4">
+              <h6 class="text-accent font-mono text-lg mb-3 border-b border-color pb-1 flex items-center gap-2 justify-between">
                 <div class="flex items-center gap-2">
-                  <span class="char-circle flex items-center justify-center font-bold">{{ c.char }}</span>
-                  <span v-if="c.thieuchuu" class="text-success text-base font-bold font-sans">{{ c.thieuchuu.pronunciation }}</span>
+                  <span class="char-circle flex items-center justify-center font-bold text-xs bg-hover border border-color w-6 h-6">{{ c.char }}</span>
+                  <span v-if="c.thieuchuu" class="text-primary text-sm font-bold font-sans">{{ c.thieuchuu.pronunciation }}</span>
                 </div>
-                <span v-if="c.thieuchuu" class="text-warning text-xs font-medium font-sans">[{{ c.thieuchuu.pinyin }}]</span>
+                <span v-if="c.thieuchuu" class="text-muted text-xs font-medium font-sans">[{{ c.thieuchuu.pinyin }}]</span>
               </h6>
               
               <div class="grid-2-cols gap-4">
                 <!-- Character CEDICT -->
                 <div class="cedict-block">
-                  <span class="dict-source-label-sub">CC-CEDICT</span>
+                  <span class="dict-source-label-sub text-[10px] text-muted font-bold uppercase tracking-wider block border-b pb-1 mb-2">CC-CEDICT</span>
                   <div v-if="c.cedict && c.cedict.length > 0" class="cedict-entries mt-1">
                     <div v-for="(entry, index) in c.cedict" :key="'cedict-c-'+index" class="mb-2 pb-1 border-b border-dashed border-color last:border-0">
-                      <div class="text-warning text-xs font-semibold mb-1">[{{ entry.pinyin }}]</div>
-                      <div v-for="(m, mi) in entry.meanings" :key="mi" class="text-xs text-secondary mb-0.5 ml-1 flex items-start gap-1">
+                      <div class="text-primary text-xs font-bold mb-1">[{{ entry.pinyin }}]</div>
+                      <div v-for="(m, mi) in entry.meanings" :key="mi" class="text-[11px] text-secondary mb-0.5 ml-1 flex items-start gap-1">
                         <span>-</span>
                         <span>{{ m }}</span>
                       </div>
                     </div>
                   </div>
-                  <div v-else class="text-muted text-xs mt-1 italic">Không có trong CC-CEDICT.</div>
+                  <div v-else class="text-muted text-[10px] mt-1 italic">Không có trong CC-CEDICT.</div>
                 </div>
                 
                 <!-- Character ThieuChuu -->
                 <div class="thieuchuu-block">
-                  <span class="dict-source-label-sub">Thiều Chửu</span>
+                  <span class="dict-source-label-sub text-[10px] text-muted font-bold uppercase tracking-wider block border-b pb-1 mb-2">Thiều Chửu</span>
                   <div v-if="c.thieuchuu" class="thieuchuu-entry mt-1">
                     <div class="dict-timeline pl-1 border-l border-color">
                       <div 
@@ -1002,7 +1034,7 @@ onUnmounted(() => {
                         :key="'tc-c-'+li"
                         class="dict-timeline-item"
                       >
-                        <div class="dict-index-badge !w-4 !h-4 !text-[9px]">{{ li + 1 }}</div>
+                        <div class="dict-index-badge !w-3.5 !h-3.5 !text-[8px]">{{ li + 1 }}</div>
                         <div class="dict-meaning-text !text-[11px]">{{ line }}</div>
                       </div>
                       <div v-if="formatExplanation(c.thieuchuu.explanation).length > 5" class="text-[10px] text-muted italic mt-1 pl-1">
@@ -1010,7 +1042,7 @@ onUnmounted(() => {
                       </div>
                     </div>
                   </div>
-                  <div v-else class="text-muted text-xs mt-1 italic">Không có trong Thiều Chửu.</div>
+                  <div v-else class="text-muted text-[10px] mt-1 italic">Không có trong Thiều Chửu.</div>
                 </div>
               </div>
             </div>
@@ -1039,14 +1071,13 @@ onUnmounted(() => {
 }
 
 .panel-title {
-  font-size: 1.15rem;
-  font-weight: 600;
   color: var(--text-primary);
 }
 
 .panel-subtitle {
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 .panel-header-row {
@@ -1061,43 +1092,30 @@ onUnmounted(() => {
 .btn-copy {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.2);
-  color: var(--primary);
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
 
 .btn-copy:hover {
-  background: var(--primary);
-  color: white;
-  border-color: var(--primary);
-  box-shadow: 0 0 10px var(--primary-glow);
+  background: var(--bg-hover);
+  border-color: #181011;
+  color: #181011;
 }
 
 .btn-copy.copied {
-  background: rgba(16, 185, 129, 0.15);
-  border-color: rgba(16, 185, 129, 0.3);
-  color: var(--secondary);
+  background: #ffffff;
+  border-color: #181011;
+  color: #181011;
 }
-
-.btn-copy.copied:hover {
-  background: var(--secondary);
-  color: white;
-  border-color: var(--secondary);
-  box-shadow: 0 0 10px var(--secondary-glow);
-}
-
-.icon-copy {
-  width: 14px;
-  height: 14px;
-}
-
 
 .source-textarea {
   min-height: 140px;
@@ -1115,8 +1133,7 @@ onUnmounted(() => {
   word-wrap: break-word;
   white-space: pre-wrap;
   padding: 8px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.15);
+  background: #ffffff;
   min-height: 250px;
 }
 
@@ -1125,7 +1142,7 @@ onUnmounted(() => {
 }
 
 .chinese-word, .vp-word, .hv-word {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .non-chinese {
@@ -1134,29 +1151,21 @@ onUnmounted(() => {
 }
 
 .edit-detail-panel {
-  border-left: 4px solid var(--primary);
-  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.highlight-key {
-  color: var(--accent);
-  background: rgba(217, 70, 239, 0.1);
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
+  border-left: 2px solid var(--primary);
+  animation: slideUp 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dict-badge {
-  font-size: 0.75rem;
+  font-size: 0.65rem;
   font-weight: 700;
   padding: 2px 6px;
-  border-radius: 4px;
   border: 1px solid;
+  text-transform: uppercase;
 }
 .dict-badge.active {
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--secondary);
-  border-color: var(--secondary);
+  background: #ffffff;
+  color: #181011;
+  border-color: #181011;
 }
 .dict-badge.inactive {
   background: transparent;
@@ -1165,9 +1174,8 @@ onUnmounted(() => {
 }
 
 .edit-card {
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -1175,18 +1183,15 @@ onUnmounted(() => {
 }
 
 .card-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .hotkey-tip {
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--primary);
-  background: var(--primary-glow);
-  padding: 1px 5px;
-  border-radius: 3px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  padding: 1px 4px;
 }
 
 .dict-match-list {
@@ -1197,12 +1202,11 @@ onUnmounted(() => {
 
 .dict-match-item {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
 .dict-match-type {
   color: var(--primary);
-  font-weight: 600;
 }
 
 .dict-match-val {
@@ -1215,8 +1219,8 @@ onUnmounted(() => {
   z-index: 999;
   width: 360px;
   background: var(--bg-dark);
-  border: 1px solid var(--border-color-glow);
-  animation: slideUp 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid var(--primary);
+  animation: slideUp 0.1s ease-out;
 }
 
 .btn-close-popover {
@@ -1225,8 +1229,6 @@ onUnmounted(() => {
   color: var(--text-muted);
   cursor: pointer;
   padding: 4px;
-  border-radius: 4px;
-  transition: all var(--transition-fast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1234,7 +1236,7 @@ onUnmounted(() => {
 
 .btn-close-popover:hover {
   color: var(--danger);
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--bg-hover);
 }
 
 .form-input-sm {
@@ -1248,11 +1250,10 @@ onUnmounted(() => {
 }
 
 .btn-delete-quick {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: #ffffff;
+  border: 1px solid var(--border-color);
   color: var(--danger);
   padding: 2px 6px;
-  border-radius: 4px;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
@@ -1260,6 +1261,7 @@ onUnmounted(() => {
 .btn-delete-quick:hover {
   background: var(--danger);
   color: white;
+  border-color: var(--danger);
 }
 
 /* Notification Toast */
@@ -1267,21 +1269,23 @@ onUnmounted(() => {
   position: fixed;
   top: 24px;
   right: 24px;
-  padding: 12px 24px;
-  border-radius: 8px;
+  padding: 10px 20px;
   color: white;
-  font-weight: 500;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   z-index: 1000;
-  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
   animation: slideIn 0.2s ease-out;
 }
-.toast-success { background: var(--secondary); }
-.toast-warning { background: var(--warning); color: #000; }
-.toast-danger { background: var(--danger); }
+.toast-success { background: #181011; border: 1px solid #ffffff; }
+.toast-warning { background: #7f1d1d; }
+.toast-danger { background: #7f1d1d; }
 
 /* Word Info Summary */
 .word-info-summary {
-  background: rgba(255, 255, 255, 0.02);
+  background: #ffffff;
+  border: 1px solid var(--border-color);
 }
 .grid-4 {
   display: grid;
@@ -1294,7 +1298,7 @@ onUnmounted(() => {
   }
 }
 .summary-item {
-  border-left: 2px solid var(--border-color);
+  border-left: 1px solid var(--border-color);
   padding-left: 12px;
 }
 
@@ -1310,74 +1314,44 @@ onUnmounted(() => {
   }
 }
 
-.dict-source-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--primary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  display: block;
-}
-
 .dict-source-label-sub {
-  font-size: 0.75rem;
-  font-weight: 600;
   color: var(--primary);
-  display: block;
   border-bottom: 1px solid var(--border-color);
-  padding-bottom: 2px;
-  margin-bottom: 6px;
-}
-
-.bg-dark-opacity {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.bg-black-opacity {
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.white-space-pre-wrap {
-  white-space: pre-wrap;
 }
 
 .char-dict-item {
-  border-left: 3px solid var(--accent);
+  border-left: 2px solid var(--primary);
 }
 
 .char-circle {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(217, 70, 239, 0.15);
-  border: 1px solid rgba(217, 70, 239, 0.3);
-  display: inline-flex;
+  border-radius: 50% !important;
 }
 
 /* Animations */
 @keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
+  from { transform: translateY(10px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes slideIn {
-  from { transform: translateX(50px); opacity: 0; }
+  from { transform: translateX(30px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 
 .fade-enter-active, .fade-leave-active {
-  transition: opacity 0.3s;
+  transition: opacity 0.2s;
 }
 .fade-enter-from, .fade-leave-to {
   opacity: 0;
 }
 
+/* Perfectly round loading spinner */
 .spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
-  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #eae7e1;
+  border-top-color: #ffffff;
+  border-radius: 50% !important;
   animation: spin 0.8s linear infinite;
   display: inline-block;
 }
@@ -1386,18 +1360,375 @@ onUnmounted(() => {
   to { transform: rotate(360deg); }
 }
 
-.badge {
-  font-size: 0.75rem;
+.badge-status-dict {
+  font-size: 9px;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 1px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-outline {
+  border-color: var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-outline:hover {
+  background: var(--bg-hover);
+  border-color: #181011;
+  color: #181011;
+}
+
+.space-separator {
+  user-select: none;
+}
+</style>
+
+<style scoped>
+.translate-tab {
+  height: 100%;
+}
+
+.border-b {
+  border-bottom: 1px solid var(--border-color);
+}
+.border-t {
+  border-top: 1px solid var(--border-color);
+}
+
+.border-color {
+  border-color: var(--border-color);
+}
+
+.panel-title {
+  color: var(--text-primary);
+}
+
+.panel-subtitle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.panel-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-copy:hover {
+  background: var(--bg-hover);
+  border-color: #181011;
+  color: #181011;
+}
+
+.btn-copy.copied {
+  background: #ffffff;
+  border-color: #181011;
+  color: #181011;
+}
+
+.source-textarea {
+  min-height: 140px;
+  max-height: 250px;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.segment-pane {
+  max-height: 380px;
+  overflow-y: auto;
+  font-size: 1.15rem;
+  line-height: 2;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  padding: 8px;
+  background: #ffffff;
+  min-height: 250px;
+}
+
+.word-token {
+  transition: all var(--transition-fast);
+}
+
+.chinese-word, .vp-word, .hv-word {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.non-chinese {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.edit-detail-panel {
+  border-left: 2px solid var(--primary);
+  animation: slideUp 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dict-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
   padding: 2px 6px;
-  border-radius: 4px;
+  border: 1px solid;
+  text-transform: uppercase;
 }
-.badge-warning {
-  background: var(--warning);
-  color: #000;
+.dict-badge.active {
+  background: #ffffff;
+  color: #181011;
+  border-color: #181011;
 }
-.badge-primary {
-  background: var(--primary);
-  color: #fff;
+.dict-badge.inactive {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border-color);
+}
+
+.edit-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card-title {
+  color: var(--text-primary);
+}
+
+.hotkey-tip {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  padding: 1px 4px;
+}
+
+.dict-match-list {
+  border-top: 1px solid var(--border-color);
+  padding-top: 12px;
+  font-size: 0.85rem;
+}
+
+.dict-match-item {
+  display: flex;
+  gap: 4px;
+}
+
+.dict-match-type {
+  color: var(--primary);
+}
+
+.dict-match-val {
+  color: var(--text-primary);
+}
+
+/* Floating Quick Editor Popover */
+.quick-popover {
+  position: absolute;
+  z-index: 999;
+  width: 360px;
+  background: var(--bg-dark);
+  border: 1px solid var(--primary);
+  animation: slideUp 0.1s ease-out;
+}
+
+.btn-close-popover {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-close-popover:hover {
+  color: var(--danger);
+  background: var(--bg-hover);
+}
+
+.form-input-sm {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+.btn-delete-quick {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  color: var(--danger);
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-delete-quick:hover {
+  background: var(--danger);
+  color: white;
+  border-color: var(--danger);
+}
+
+/* Notification Toast */
+.notification-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  padding: 10px 20px;
+  color: white;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  z-index: 1000;
+  animation: slideIn 0.2s ease-out;
+}
+.toast-success { background: #181011; border: 1px solid #ffffff; }
+.toast-warning { background: #7f1d1d; }
+.toast-danger { background: #7f1d1d; }
+
+/* Structured Key-Value Word Info Table */
+.word-info-table-wrapper {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+}
+.word-info-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.word-info-table td {
+  border: 1px solid var(--border-color);
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
+.word-info-table .info-label {
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.word-info-table .info-value {
+  background: #ffffff;
+  color: var(--text-primary);
+}
+
+/* System status board */
+.status-board {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+}
+
+/* External dictionary section styling */
+.grid-2-cols {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  .grid-2-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dict-source-label-sub {
+  color: var(--primary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.char-dict-item {
+  border-left: 2px solid var(--primary);
+}
+
+.char-circle {
+  border-radius: 50% !important;
+}
+
+/* Animations */
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(30px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.2s;
+}
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+}
+
+/* Perfectly round loading spinner */
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #eae7e1;
+  border-top-color: #181011;
+  border-radius: 50% !important;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.badge-status-dict {
+  font-size: 9px;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 1px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-outline {
+  border-color: var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-outline:hover {
+  background: var(--bg-hover);
+  border-color: #181011;
+  color: #181011;
+}
+
+.space-separator {
+  user-select: none;
 }
 </style>
 

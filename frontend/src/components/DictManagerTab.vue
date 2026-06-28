@@ -126,9 +126,9 @@ onMounted(() => {
     <!-- Search & Control Header -->
     <div class="glass-panel p-4 flex flex-col gap-4">
       <div class="flex items-center justify-between">
-        <h3 class="panel-title">Quản lý Từ Điển</h3>
-        <button @click="triggerAdd" class="btn btn-success">
-          <span>+ Thêm Từ Mới</span>
+        <h3 class="panel-title text-[12px] font-bold tracking-wider uppercase">Quản lý Từ Điển</h3>
+        <button @click="triggerAdd" class="btn btn-primary">
+          <span>+ THÊM TỪ MỚI</span>
         </button>
       </div>
 
@@ -157,13 +157,13 @@ onMounted(() => {
     <!-- Inline Add/Edit Form Overlay Panel -->
     <Transition name="slide-down">
       <div v-if="showForm" class="glass-panel p-4 edit-form-panel">
-        <h4 class="form-title mb-4">
-          {{ isEditing ? 'Chỉnh sửa từ' : 'Thêm từ mới vào' }} từ điển
-          <span class="highlight-type">{{ dictTypes.find(t => t.value === selectedType)?.label }}</span>
+        <h4 class="form-title text-xs font-bold uppercase tracking-wider mb-4">
+          {{ isEditing ? 'Chỉnh sửa từ' : 'Thêm từ mới vào' }} từ điển:
+          <span class="highlight-type text-accent ml-1">{{ dictTypes.find(t => t.value === selectedType)?.label }}</span>
         </h4>
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">Chữ Hán gốc (Key):</label>
+            <label class="form-label text-[10px] font-bold uppercase tracking-wider text-muted">Chữ Hán gốc (Key):</label>
             <input 
               type="text" 
               v-model="form.key" 
@@ -173,7 +173,7 @@ onMounted(() => {
             >
           </div>
           <div class="form-group">
-            <label class="form-label">Nghĩa dịch (Value):</label>
+            <label class="form-label text-[10px] font-bold uppercase tracking-wider text-muted">Nghĩa dịch (Value):</label>
             <input 
               type="text" 
               v-model="form.value" 
@@ -184,7 +184,7 @@ onMounted(() => {
         </div>
         <div class="flex gap-2 justify-end mt-4">
           <button @click="showForm = false" class="btn btn-secondary">Hủy</button>
-          <button @click="saveEntry" class="btn btn-success">Lưu Lại</button>
+          <button @click="saveEntry" class="btn btn-primary">Lưu Lại</button>
         </div>
       </div>
     </Transition>
@@ -193,7 +193,7 @@ onMounted(() => {
     <div class="glass-panel p-4 flex-1 flex flex-col table-container">
       <div v-if="isLoading" class="loader-overlay">
         <span class="spinner"></span>
-        <span class="mt-2 text-muted">Đang tải dữ liệu...</span>
+        <span class="mt-2 text-xs font-bold uppercase tracking-wider text-muted">Đang tải dữ liệu...</span>
       </div>
 
       <div class="table-scroll" v-else>
@@ -212,14 +212,10 @@ onMounted(() => {
               <td class="actions-cell text-center">
                 <div class="flex gap-2 justify-center">
                   <button @click="triggerEdit(item)" class="btn-icon btn-edit" title="Sửa">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"></path></svg>
                   </button>
                   <button @click="deleteEntry(item)" class="btn-icon btn-delete" title="Xóa">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                   </button>
                 </div>
               </td>
@@ -227,7 +223,7 @@ onMounted(() => {
           </tbody>
         </table>
         
-        <div v-else class="empty-state text-muted">
+        <div v-else class="empty-state text-xs font-bold uppercase tracking-wider text-muted">
           <span>Không tìm thấy từ nào phù hợp. Bạn có thể nhấn "+ Thêm Từ Mới" để bắt đầu.</span>
         </div>
       </div>
@@ -241,8 +237,7 @@ onMounted(() => {
 }
 
 .panel-title {
-  font-size: 1.15rem;
-  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .search-bar-row {
@@ -266,17 +261,8 @@ onMounted(() => {
 }
 
 .edit-form-panel {
-  border-left: 4px solid var(--secondary);
-  animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.form-title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.highlight-type {
-  color: var(--secondary);
+  border-left: 2px solid var(--primary);
+  animation: slideDown 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .form-grid {
@@ -289,12 +275,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.form-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-secondary);
 }
 
 .table-container {
@@ -316,17 +296,17 @@ onMounted(() => {
 
 .dict-table th {
   padding: 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-color);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.05em;
 }
 
 .dict-table td {
   padding: 12px;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   border-bottom: 1px solid var(--border-color);
   color: var(--text-primary);
 }
@@ -336,7 +316,7 @@ onMounted(() => {
 }
 
 .key-cell {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--accent);
 }
 
@@ -346,18 +326,17 @@ onMounted(() => {
 
 .btn-icon {
   background: transparent;
-  border: none;
+  border: 1px solid var(--border-color);
   cursor: pointer;
   padding: 6px;
-  border-radius: 4px;
   transition: all var(--transition-fast);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .btn-icon:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: scale(1.1);
+  background: var(--bg-hover);
+  border-color: #181011;
 }
 
 .loader-overlay {
@@ -383,23 +362,24 @@ onMounted(() => {
   position: fixed;
   top: 24px;
   right: 24px;
-  padding: 12px 24px;
-  border-radius: 8px;
+  padding: 10px 20px;
   color: white;
-  font-weight: 500;
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   z-index: 100;
-  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
 }
-.toast-success { background: var(--secondary); }
-.toast-warning { background: var(--warning); color: #000; }
-.toast-danger { background: var(--danger); }
+.toast-success { background: #181011; border: 1px solid #ffffff; }
+.toast-warning { background: #7f1d1d; }
+.toast-danger { background: #7f1d1d; }
 
 .spinner {
-  width: 20px;
-  height: 20px;
-  border: 2.5px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
-  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #eae7e1;
+  border-top-color: #181011;
+  border-radius: 50% !important;
   animation: spin 0.8s linear infinite;
   display: inline-block;
 }
@@ -410,7 +390,7 @@ onMounted(() => {
 
 /* Animations */
 .slide-down-enter-active, .slide-down-leave-active {
-  transition: max-height 0.3s ease-in-out, opacity 0.3s;
+  transition: max-height 0.2s ease-out, opacity 0.2s;
 }
 .slide-down-enter-from, .slide-down-leave-to {
   max-height: 0;
