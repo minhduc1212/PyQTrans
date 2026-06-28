@@ -634,9 +634,9 @@ defineExpose({
     </div>
 
     <!-- Top Row: Input Textarea -->
-    <div class="glass-panel p-4 flex flex-col gap-4">
-      <div class="flex items-center justify-between">
-        <h3 class="panel-title text-[12px] font-bold tracking-wider uppercase">Chữ Trung Quốc (Nguồn)</h3>
+    <div class="glass-panel p-6 flex flex-col gap-4">
+      <div class="mb-1">
+        <h3 class="panel-title text-[11px] font-bold tracking-widest uppercase text-secondary">CHỮ TRUNG QUỐC (NGUỒN)</h3>
       </div>
       <textarea
         v-model="chineseText"
