@@ -8,7 +8,7 @@ import webbrowser
 
 def start_web_app():
     print("====================================================")
-    print("  PyQTrans Web v2.0 - Khoi dong may chu dich thuat   ")
+    print("PyQTrans")
     print("====================================================")
     print("Dang khoi dong may chu tai dia chi http://127.0.0.1:8000 ...")
 

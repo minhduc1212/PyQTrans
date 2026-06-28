@@ -120,10 +120,10 @@ onMounted(() => {
 
           <!-- Solid monochrome translate button -->
           <button 
-            v-if="activeTab === 'translate'"
             @click="triggerTranslate"
-            :disabled="tabRef?.isLoading || !tabRef?.canTranslate"
+            :disabled="activeTab !== 'translate' || tabRef?.isLoading || !tabRef?.canTranslate"
             class="btn btn-primary btn-translate-header"
+            :style="{ visibility: activeTab === 'translate' ? 'visible' : 'hidden' }"
           >
             <span v-if="tabRef?.isLoading" class="spinner mr-1 !border-white"></span>
             <span>DỊCH VĂN BẢN</span>
@@ -199,6 +199,7 @@ onMounted(() => {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   border-bottom: 2px solid transparent;
+  white-space: nowrap;
 }
 
 .nav-link:hover {

@@ -41,13 +41,15 @@ export default {
    * @param {string} query 
    * @param {string} dictType 
    * @param {number} limit 
+   * @param {boolean} exact
    */
-  async searchDict(query, dictType = '', limit = 100) {
+  async searchDict(query, dictType = '', limit = 100, exact = false) {
     const response = await apiClient.get('/api/dict/search', {
       params: {
         q: query,
         dict_type: dictType || undefined,
         limit,
+        exact: exact || undefined,
       },
     });
     return response.data;

@@ -244,6 +244,7 @@ def lookup_dictionary(q: str = Query(...)):
 def search_dict(
     q: Optional[str] = Query(None),
     dict_type: Optional[str] = Query(None, description="names, vietphrase, han_viet, luat_nhan"),
+    exact: bool = Query(False),
     limit: int = Query(100, ge=1, le=500)
 ):
     results: List[DictSearchResponseItem] = []
@@ -275,8 +276,13 @@ def search_dict(
             if len(results) >= limit:
                 break
             
-            # If query is empty, match everything (for browsing)
-            if not q_lower or q_lower in k.lower() or q_lower in v.lower():
+            k_lower = k.lower()
+            if exact:
+                match = (k_lower == q_lower) if q_lower else True
+            else:
+                match = (not q_lower or q_lower in k_lower or q_lower in v.lower())
+                
+            if match:
                 results.append(DictSearchResponseItem(key=k, value=v, dict_type=d_type))
 
         if len(results) >= limit:

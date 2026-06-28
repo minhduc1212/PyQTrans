@@ -149,11 +149,15 @@ const getMappedCharIndex = (token, wordIdx, totalWords) => {
 
 const selectWordUnit = (token, wordIdx, totalWords, event) => {
   const charIdx = getMappedCharIndex(token, wordIdx, totalWords);
-  if (event && event.shiftKey && selectedCharStart.value !== null) {
+  if (event && event.shiftKey) {
+    if (selectedCharStart.value === null) {
+      selectedCharStart.value = charIdx;
+    }
     selectedCharEnd.value = charIdx;
   } else {
-    selectedCharStart.value = charIdx;
-    selectedCharEnd.value = charIdx;
+    // Normal click (and Ctrl-click): Select the entire token (cụm)
+    selectedCharStart.value = token.src_start;
+    selectedCharEnd.value = token.src_start + token.src_len - 1;
   }
   updateSelectionFromIndices(event);
 };
@@ -291,9 +295,19 @@ const handleTextareaSelect = (event) => {
 
 // Select character at index
 const selectChar = (index, event) => {
-  if (event && event.shiftKey && selectedCharStart.value !== null) {
+  const token = result.value?.tokens?.find(t => index >= t.src_start && index < t.src_start + t.src_len);
+  
+  if (event && event.shiftKey) {
+    if (selectedCharStart.value === null) {
+      selectedCharStart.value = index;
+    }
     selectedCharEnd.value = index;
+  } else if (token) {
+    // Normal click (and Ctrl-click): Select the entire token (cụm)
+    selectedCharStart.value = token.src_start;
+    selectedCharEnd.value = token.src_start + token.src_len - 1;
   } else {
+    // Select only this single character
     selectedCharStart.value = index;
     selectedCharEnd.value = index;
   }
@@ -325,9 +339,14 @@ const updateSelectionFromIndices = (event) => {
   const suggestions = getProportionalSuggestions(min, max);
   
   editForm.key = targetWord;
-  editForm.vietphrase = suggestions.vp;
+  // Fallback for single characters is Hán Việt, otherwise proportional VietPhrase
+  if (targetWord.length === 1) {
+    editForm.vietphrase = suggestions.hv;
+  } else {
+    editForm.vietphrase = suggestions.vp;
+  }
   editForm.hanViet = suggestions.hv;
-  editForm.names = suggestions.vp;
+  editForm.names = ''; // Do NOT prefill names, leave empty unless database match found
   
   selectedText.value = (min !== max) ? 'range' : '';
   
@@ -354,18 +373,42 @@ const updateSelectionFromIndices = (event) => {
 // Fetch dictionary matches for the selected word
 const fetchDictMatches = async (word) => {
   try {
-    const matches = await api.searchDict(word, '', 10);
-    dictMatches.value = matches.filter(m => m.key === word);
+    // Search exact matches only to prevent phrase matches from drowning out single character keys
+    const matches = await api.searchDict(word, '', 100, true);
+    dictMatches.value = matches;
     
-    // Fill values based on exact matches if present
-    const vpMatch = dictMatches.value.find(m => m.dict_type === 'vietphrase');
-    if (vpMatch) editForm.vietphrase = vpMatch.value;
-    
-    const namesMatch = dictMatches.value.find(m => m.dict_type === 'names');
-    if (namesMatch) editForm.names = namesMatch.value;
+    // Clear custom form fields first so stale values do not persist
+    editForm.vietphrase = '';
+    editForm.names = '';
+    editForm.hanViet = '';
 
-    const hvMatch = dictMatches.value.find(m => m.dict_type === 'han_viet');
-    if (hvMatch) editForm.hanViet = hvMatch.value;
+    // Fill values based on exact matches if present
+    const vpMatch = matches.find(m => m.dict_type === 'vietphrase');
+    if (vpMatch) {
+      editForm.vietphrase = vpMatch.value;
+    } else {
+      const suggestions = getProportionalSuggestions(selectedCharStart.value, selectedCharEnd.value);
+      if (word.length === 1) {
+        editForm.vietphrase = suggestions.hv;
+      } else {
+        editForm.vietphrase = suggestions.vp;
+      }
+    }
+    
+    const namesMatch = matches.find(m => m.dict_type === 'names');
+    if (namesMatch) {
+      editForm.names = namesMatch.value;
+    } else {
+      editForm.names = '';
+    }
+
+    const hvMatch = matches.find(m => m.dict_type === 'han_viet');
+    if (hvMatch) {
+      editForm.hanViet = hvMatch.value;
+    } else {
+      const suggestions = getProportionalSuggestions(selectedCharStart.value, selectedCharEnd.value);
+      editForm.hanViet = suggestions.hv;
+    }
   } catch (error) {
     console.error(error);
   }
