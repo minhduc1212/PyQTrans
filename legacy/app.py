@@ -174,11 +174,12 @@ class PyQTransApp(ctk.CTk):
 
     def load_dictionaries_async(self):
         try:
-            # Đường dẫn từ điển mặc định (trong cùng thư mục làm việc)
-            han_viet_path = "ChinesePhienAmWords.txt"
-            vietphrase_path = "VietPhrase.txt"
-            names_path = "Names.txt"
-            luat_nhan_path = "LuatNhan.txt"
+            # Đường dẫn từ điển mặc định (trong thư mục data)
+            data_dir = Path("data")
+            han_viet_path = data_dir / "ChinesePhienAmWords.txt"
+            vietphrase_path = data_dir / "VietPhrase.txt"
+            names_path = data_dir / "Names.txt"
+            luat_nhan_path = data_dir / "LuatNhan.txt"
             
             # Nạp từ điển qua engine core.py
             self.translator.load_dictionaries(

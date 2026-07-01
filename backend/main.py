@@ -31,16 +31,17 @@ app.include_router(api_router)
 
 # Locate dictionaries
 BASE_DIR = Path(__file__).resolve().parent.parent  # E:\LT\Transtesst
-han_viet_path = BASE_DIR / "ChinesePhienAmWords.txt"
-vietphrase_path = BASE_DIR / "VietPhrase.txt"
-names_path = BASE_DIR / "Names.txt"
-luat_nhan_path = BASE_DIR / "LuatNhan.txt"
-cedict_path = BASE_DIR / "cedict_ts.u8"
-thieuchuu_path = BASE_DIR / "ThieuChuu.txt"
+DATA_DIR = BASE_DIR / "data"
+han_viet_path = DATA_DIR / "ChinesePhienAmWords.txt"
+vietphrase_path = DATA_DIR / "VietPhrase.txt"
+names_path = DATA_DIR / "Names.txt"
+luat_nhan_path = DATA_DIR / "LuatNhan.txt"
+cedict_path = DATA_DIR / "cedict_ts.u8"
+thieuchuu_path = DATA_DIR / "ThieuChuu.txt"
 
 @app.on_event("startup")
 async def startup_event():
-    print(f"Loading dictionaries from {BASE_DIR}...")
+    print(f"Loading dictionaries from {DATA_DIR}...")
     try:
         translator.load_dictionaries(
             han_viet_path=han_viet_path,
